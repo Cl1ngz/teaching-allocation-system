@@ -98,3 +98,67 @@ Returns a paginated list of academic teachers with the active primary employment
 ```bash
 curl -i "http://localhost:8080/api/v1/teachers?page=0&size=20&sort=lastName,asc&sort=firstName,asc"
 ```
+
+### 4. Course Endpoints
+
+Course catalogue: paginated list, details, create, full update and
+activation state changes. Errors are returned as problem+json with a stable
+`code` (see `ErrorCode`); write endpoints additionally use `409 CONFLICT`
+for duplicate code/USOS id and for stale versions.
+
+#### List courses
+
+- **URL:** `/api/v1/courses`
+- **Method:** `GET`
+- **Response HTTP Code:** `200 OK`
+- **Query Parameters:**
+  - `unitId` — only courses of this unit
+  - `active` — filter by the active flag
+  - `q` — case-insensitive search over `code`, `name` and `nameEn`
+  - `page` — zero-based page number, default `0`
+  - `size` — page size from `1` to `100`, default `20`
+  - `sort` — sort field and optional direction, for example `name,asc`
+  - Supported fields: `id`, `code`, `name`, `nameEn`, `ects`, `active`, `unitName`
+
+#### Course details
+
+- **URL:** `/api/v1/courses/{id}`
+- **Method:** `GET`
+- **Response HTTP Code:** `200 OK` (`404` when the course does not exist)
+- Returns the catalogue fields, unit, minimum degree, planned `classHours`
+  and the current `version` (needed for the update endpoint).
+
+#### Create course
+
+- **URL:** `/api/v1/courses`
+- **Method:** `POST`
+- **Response HTTP Code:** `201 Created`, `Location` header with the new URL
+- The body carries `unitId`, `code`, `name`, `nameEn`, `ects`, `usosId`,
+  `minDegreeId` (optional) and `classHours` (list of `classTypeId` +
+  `hours`). A new course is created **inactive**; use the activate endpoint
+  to make it visible to planning.
+
+#### Update course
+
+- **URL:** `/api/v1/courses/{id}`
+- **Method:** `PUT`
+- **Response HTTP Codes:** `200 OK`, `409` on stale `version`
+- Same body as create plus the `version` read with the details. The update
+  fully replaces the course fields and its `classHours`.
+
+#### Activate / deactivate course
+
+- **URL:** `/api/v1/courses/{id}/activate`, `/api/v1/courses/{id}/deactivate`
+- **Method:** `POST`
+- **Response HTTP Codes:** `200 OK` with the updated course,
+  `409` when the course is already in the requested state
+
+**Curl Example:**
+
+```bash
+curl -i "http://localhost:8080/api/v1/courses?q=alg&active=true&sort=name,asc"
+curl -i -X POST http://localhost:8080/api/v1/courses \
+  -H "Content-Type: application/json" \
+  -d '{"unitId":1,"code":"INF-101","name":"Algorytmy","ects":5.0,"classHours":[{"classTypeId":1,"hours":30.0}]}'
+curl -i -X POST http://localhost:8080/api/v1/courses/7/activate
+```
