@@ -4,6 +4,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+
+import pl.pb.tas.teaching_allocation_system.repositories.AcademicDegreeRepository;
+import pl.pb.tas.teaching_allocation_system.repositories.ClassTypeRepository;
+import pl.pb.tas.teaching_allocation_system.repositories.PositionRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.TeacherRepository;
 
 // The "test" profile keeps the database auto-configuration disabled, so this test
@@ -20,4 +24,12 @@ class TeachingAllocationSystemApplicationTests {
 	void contextLoads() {
 	}
 
+	@MockitoBean
+	private AcademicDegreeRepository academicDegreeRepository;
+
+	@MockitoBean
+	private PositionRepository positionRepository;
+
+	@MockitoBean
+	private ClassTypeRepository classTypeRepository;
 }

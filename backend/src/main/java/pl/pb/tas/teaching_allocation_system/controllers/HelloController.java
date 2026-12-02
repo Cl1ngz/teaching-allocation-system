@@ -39,6 +39,7 @@ public class HelloController {
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "API is reachable",
                     content = @Content(mediaType = "application/json",
+
                             schema = @Schema(implementation = HelloResponse.class),
                             examples = @ExampleObject(value = """
                                 { "status": "UP" : "2026-11-25T16:30:00Z" }
