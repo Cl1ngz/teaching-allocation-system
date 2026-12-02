@@ -6,8 +6,10 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import pl.pb.tas.teaching_allocation_system.repositories.AcademicDegreeRepository;
+import pl.pb.tas.teaching_allocation_system.repositories.AcademicYearRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.ClassTypeRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.PositionRepository;
+import pl.pb.tas.teaching_allocation_system.repositories.SemesterRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.TeacherRepository;
 
 // The "test" profile keeps the database auto-configuration disabled, so this test
@@ -32,4 +34,10 @@ class TeachingAllocationSystemApplicationTests {
 
 	@MockitoBean
 	private ClassTypeRepository classTypeRepository;
+
+	@MockitoBean
+	private AcademicYearRepository academicYearRepository;
+
+	@MockitoBean
+	private SemesterRepository semesterRepository;
 }
