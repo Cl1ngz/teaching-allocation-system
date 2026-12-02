@@ -110,16 +110,13 @@ public class CourseController {
 
 	@PostMapping("/courses")
 	@Operation(summary = "Create a course",
-			description = "Creates an inactive course; it becomes visible to planning only after activation.")
+			description = "Creates a course")
 	@ApiResponses({
-			@ApiResponse(responseCode = "201", description = "Course created; the Location header points to it",
+			@ApiResponse(responseCode = "201", description = "Course created. The Location header points to it",
 					content = @Content(mediaType = "application/json",
 							schema = @Schema(implementation = CourseDetail.class))),
-			@ApiResponse(responseCode = "400", description = "Invalid body (VALIDATION_ERROR, with errors[]) or unreadable body (MALFORMED_REQUEST)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "404",
-					description = "Referenced unit, academic degree or class type does not exist (NOT_FOUND)",
+			@ApiResponse(responseCode = "400",
+					description = "Invalid body, or a referenced unit, degree or class type does not exist or is inactive (VALIDATION_ERROR, with errors[])",
 					content = @Content(mediaType = "application/problem+json",
 							schema = @Schema(implementation = ApiErrorResponse.class))),
 			@ApiResponse(responseCode = "409", description = "Course with this code or USOS id already exists (CONFLICT)",
@@ -153,20 +150,20 @@ public class CourseController {
 
 	@PutMapping("/courses/{id}")
 	@Operation(summary = "Update a course",
-			description = "Full replace of the course fields and planned class hours. The body must carry "
-					+ "the version read with the details; a stale version is rejected with 409 CONFLICT.")
+			description = "Full replace of the course fields and planned class hours.")
 	@ApiResponses({
-			@ApiResponse(responseCode = "200", description = "Course updated, the response carries the new version",
+			@ApiResponse(responseCode = "200", description = "Course updated",
 					content = @Content(mediaType = "application/json",
 							schema = @Schema(implementation = CourseDetail.class))),
-			@ApiResponse(responseCode = "400", description = "Invalid body (VALIDATION_ERROR, with errors[]) or malformed id (MALFORMED_REQUEST)",
+			@ApiResponse(responseCode = "400",
+					description = "Invalid body, or a referenced unit, degree or class type does not exist or is inactive (VALIDATION_ERROR, with errors[]), or malformed id (MALFORMED_REQUEST)",
 					content = @Content(mediaType = "application/problem+json",
 							schema = @Schema(implementation = ApiErrorResponse.class))),
 			@ApiResponse(responseCode = "404",
-					description = "No course with this id, or a referenced unit, degree or class type does not exist (NOT_FOUND)",
+					description = "No course with this id exists (NOT_FOUND)",
 					content = @Content(mediaType = "application/problem+json",
 							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "409", description = "Stale version, or course with this code/USOS id already exists (CONFLICT)",
+			@ApiResponse(responseCode = "409", description = "Stale version, course with this code/USOS id already exists, or a removed class type is still used by groups (CONFLICT)",
 					content = @Content(mediaType = "application/problem+json",
 							schema = @Schema(implementation = ApiErrorResponse.class),
 							examples = @ExampleObject(value = """
@@ -195,7 +192,7 @@ public class CourseController {
 	}
 
 	@PostMapping("/courses/{id}/deactivate")
-	@Operation(summary = "Deactivate a course", description = "Hides the course from planning. Idempotence is not assumed: deactivating an inactive course returns 409 CONFLICT.")
+	@Operation(summary = "Deactivate a course", description = "Hides the course from planning. Not idempotent: deactivating an inactive course returns 409 CONFLICT.")
 	@ApiResponses({
 			@ApiResponse(responseCode = "200", description = "Course deactivated, the response carries the new version",
 					content = @Content(mediaType = "application/json",
@@ -221,7 +218,7 @@ public class CourseController {
 	}
 
 	@PostMapping("/courses/{id}/activate")
-	@Operation(summary = "Activate a course", description = "Makes the course visible to planning. Idempotence is not assumed: activating an active course returns 409 CONFLICT.")
+	@Operation(summary = "Activate a course", description = "Makes the course visible to planning. Not idempotent: activating an active course returns 409 CONFLICT.")
 	@ApiResponses({
 			@ApiResponse(responseCode = "200", description = "Course activated, the response carries the new version",
 					content = @Content(mediaType = "application/json",

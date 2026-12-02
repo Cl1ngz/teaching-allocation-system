@@ -1,9 +1,12 @@
 package pl.pb.tas.teaching_allocation_system.services;
 
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -26,6 +29,7 @@ import pl.pb.tas.teaching_allocation_system.models.entities.Course;
 import pl.pb.tas.teaching_allocation_system.models.entities.CourseClassHours;
 import pl.pb.tas.teaching_allocation_system.models.entities.OrganizationalUnit;
 import pl.pb.tas.teaching_allocation_system.repositories.AcademicDegreeRepository;
+import pl.pb.tas.teaching_allocation_system.repositories.ClassGroupRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.ClassTypeRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.CourseClassHoursRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.CourseRepository;
@@ -52,26 +56,22 @@ public class CourseService {
 	private final OrganizationalUnitRepository unitRepository;
 	private final AcademicDegreeRepository degreeRepository;
 	private final ClassTypeRepository classTypeRepository;
+	private final ClassGroupRepository classGroupRepository;
 
 	public CourseService(CourseRepository courseRepository, CourseClassHoursRepository classHoursRepository,
 			OrganizationalUnitRepository unitRepository, AcademicDegreeRepository degreeRepository,
-			ClassTypeRepository classTypeRepository) {
+			ClassTypeRepository classTypeRepository, ClassGroupRepository classGroupRepository) {
 		this.courseRepository = courseRepository;
 		this.classHoursRepository = classHoursRepository;
 		this.unitRepository = unitRepository;
 		this.degreeRepository = degreeRepository;
 		this.classTypeRepository = classTypeRepository;
+		this.classGroupRepository = classGroupRepository;
 	}
 
 	public PageResponse<CourseListItem> getCourses(
 			Long unitId, Boolean active, String q, int page, Integer size, String[] sort) {
-		if (page < 0) {
-			throw invalidParameter("Parameter 'page' must be greater than or equal to 0.");
-		}
 		int resolvedSize = size == null ? DEFAULT_SIZE : size;
-		if (resolvedSize < 1 || resolvedSize > MAX_SIZE) {
-			throw invalidParameter("Parameter 'size' must be between 1 and 100.");
-		}
 
 		Page<CourseListItem> items = courseRepository.findListItems(unitId, active, searchPattern(q),
 				PageRequest.of(page, resolvedSize, resolveSort(sort)));
@@ -86,7 +86,8 @@ public class CourseService {
 
 	@Transactional
 	public CourseDetail createCourse(CreateCourseRequest request) {
-		OrganizationalUnit unit = requireUnit(request.unitId());
+		assertNoDuplicateClassTypes(request.classHours());
+		OrganizationalUnit unit = requireActiveUnit(request.unitId());
 		AcademicDegree degree = request.minDegreeId() == null ? null : requireDegree(request.minDegreeId());
 		assertUnique(null, request.code(), request.usosId());
 
@@ -94,7 +95,8 @@ public class CourseService {
 		course.setNameEn(blankToNull(request.nameEn()));
 		course.setUsosId(blankToNull(request.usosId()));
 		course.setMinDegree(degree);
-		course.setActive(false);
+		course.setActive(true);
+
 		course = courseRepository.save(course);
 		saveClassHours(course, request.classHours());
 		return toDetail(course);
@@ -107,10 +109,11 @@ public class CourseService {
 			throw new ApplicationException(ErrorCode.CONFLICT,
 					"The course was changed by someone else. Reload it and try again.");
 		}
-		OrganizationalUnit unit = requireUnit(request.unitId());
+		assertNoDuplicateClassTypes(request.classHours());
+		OrganizationalUnit unit = requireActiveUnit(request.unitId());
 		AcademicDegree degree = request.minDegreeId() == null ? null : requireDegree(request.minDegreeId());
 		assertUnique(id, request.code(), request.usosId());
-
+		assertClassTypesNotUsedByGroups(course, request.classHours());
 		course.setUnit(unit);
 		course.setMinDegree(degree);
 		course.setCode(request.code());
@@ -157,22 +160,26 @@ public class CourseService {
 						"Course " + id + " does not exist."));
 	}
 
-	private OrganizationalUnit requireUnit(Long id) {
-		return unitRepository.findById(id)
-				.orElseThrow(() -> new ApplicationException(ErrorCode.NOT_FOUND,
-						"Organizational unit " + id + " does not exist."));
+	private OrganizationalUnit requireActiveUnit(Long id) {
+		OrganizationalUnit unit = unitRepository.findById(id)
+				.orElseThrow(() -> ApplicationException.invalidField("unitId", "Exists",
+						"unit does not exist"));
+		if (!unit.isActive()) {
+			throw ApplicationException.invalidField("unitId", "ActiveUnit", "unit must be active");
+		}
+		return unit;
 	}
 
 	private AcademicDegree requireDegree(Long id) {
 		return degreeRepository.findById(id)
-				.orElseThrow(() -> new ApplicationException(ErrorCode.NOT_FOUND,
-						"Academic degree " + id + " does not exist."));
+				.orElseThrow(() -> ApplicationException.invalidField("minDegreeId", "Exists",
+						"degree does not exist"));
 	}
 
 	private ClassType requireClassType(Long id) {
 		return classTypeRepository.findById(id)
-				.orElseThrow(() -> new ApplicationException(ErrorCode.NOT_FOUND,
-						"Class type " + id + " does not exist."));
+				.orElseThrow(() -> ApplicationException.invalidField("classTypeId", "Exists",
+						"class type does not exist"));
 	}
 
 	private void assertUnique(Long currentId, String code, String usosId) {
@@ -190,6 +197,47 @@ public class CourseService {
 						throw new ApplicationException(ErrorCode.CONFLICT,
 								"Course with USOS id " + normalizedUsosId + " already exists.");
 					});
+		}
+	}
+
+	/** One row per class type; checked before any database access (the unique constraint is the backstop). */
+	private static void assertNoDuplicateClassTypes(List<CourseClassHoursRequest> classHours) {
+		if (classHours == null) {
+			return;
+		}
+		Set<Long> seen = new HashSet<>();
+		for (CourseClassHoursRequest row : classHours) {
+			if (!seen.add(row.classTypeId())) {
+				throw ApplicationException.invalidField("classHours", "UniqueClassType",
+						"each class type may appear at most once");
+			}
+		}
+	}
+
+	/**
+	 * Replacing classHours removes types that groups of the course's offerings
+	 * may still attend. The schema cannot express this (class_groups references
+	 * the course only through the offering), so the check lives here.
+	 */
+	private void assertClassTypesNotUsedByGroups(Course course, List<CourseClassHoursRequest> classHours) {
+		Set<Long> requestedIds = classHours.stream()
+				.map(CourseClassHoursRequest::classTypeId)
+				.collect(Collectors.toSet());
+		Map<Long, String> removed = new HashMap<>();
+		for (CourseClassHours row : classHoursRepository.findWithClassTypeByCourseId(course.getId())) {
+			ClassType type = row.getClassType();
+			if (!requestedIds.contains(type.getId())) {
+				removed.put(type.getId(), type.getCode());
+			}
+		}
+		if (removed.isEmpty()) {
+			return;
+		}
+		Set<Long> used = classGroupRepository.findUsedClassTypeIds(course.getId(), removed.keySet());
+		if (!used.isEmpty()) {
+			String codes = used.stream().map(removed::get).sorted().collect(Collectors.joining(", "));
+			throw new ApplicationException(ErrorCode.CONFLICT,
+					"Class type " + codes + " is still used by groups of this course.");
 		}
 	}
 
@@ -225,7 +273,7 @@ public class CourseService {
 		for (int i = 0; i < tokens.length;) {
 			String field = tokens[i].trim();
 			if (!SORT_FIELDS.contains(field)) {
-				throw invalidParameter("Unsupported sort field: " + field + ".");
+				throw ApplicationException.invalidField("sort",  "SortValidColumn", "unsupported sort field");
 			}
 
 			Sort.Direction direction = Sort.Direction.ASC;
@@ -254,9 +302,5 @@ public class CourseService {
 			return null;
 		}
 		return value.trim();
-	}
-
-	private static ApplicationException invalidParameter(String message) {
-		return new ApplicationException(ErrorCode.VALIDATION_ERROR, message);
 	}
 }

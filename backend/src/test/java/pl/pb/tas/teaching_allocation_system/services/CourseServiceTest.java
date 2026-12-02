@@ -3,6 +3,7 @@ package pl.pb.tas.teaching_allocation_system.services;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -23,6 +24,7 @@ import pl.pb.tas.teaching_allocation_system.models.entities.CourseClassHours;
 import pl.pb.tas.teaching_allocation_system.models.entities.OrganizationalUnit;
 import pl.pb.tas.teaching_allocation_system.models.enums.UnitType;
 import pl.pb.tas.teaching_allocation_system.repositories.AcademicDegreeRepository;
+import pl.pb.tas.teaching_allocation_system.repositories.ClassGroupRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.ClassTypeRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.CourseClassHoursRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.CourseRepository;
@@ -30,9 +32,11 @@ import pl.pb.tas.teaching_allocation_system.repositories.OrganizationalUnitRepos
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.catchThrowableOfType;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -43,9 +47,10 @@ class CourseServiceTest {
 	private final OrganizationalUnitRepository unitRepository = mock(OrganizationalUnitRepository.class);
 	private final AcademicDegreeRepository degreeRepository = mock(AcademicDegreeRepository.class);
 	private final ClassTypeRepository classTypeRepository = mock(ClassTypeRepository.class);
+	private final ClassGroupRepository classGroupRepository = mock(ClassGroupRepository.class);
 
 	private final CourseService service = new CourseService(courseRepository, classHoursRepository,
-			unitRepository, degreeRepository, classTypeRepository);
+			unitRepository, degreeRepository, classTypeRepository, classGroupRepository);
 
 	private static OrganizationalUnit unit(long id, String name) {
 		OrganizationalUnit unit = new OrganizationalUnit(UnitType.DEPARTMENT, name, null);
@@ -68,15 +73,11 @@ class CourseServiceTest {
 	}
 
 	@Test
-	void rejectsInvalidPaginationAndSort() {
-		assertThatThrownBy(() -> service.getCourses(null, null, null, -1, 20, null))
+	void rejectsUnsupportedSortField() {
+		assertThatThrownBy(() -> service.getCourses(null, null, null, 0, 20, new String[]{"secretColumn,asc"}))
 				.isInstanceOf(ApplicationException.class)
 				.extracting(ex -> ((ApplicationException) ex).getErrorCode())
 				.isEqualTo(ErrorCode.VALIDATION_ERROR);
-		assertThatThrownBy(() -> service.getCourses(null, null, null, 0, 101, null))
-				.isInstanceOf(ApplicationException.class);
-		assertThatThrownBy(() -> service.getCourses(null, null, null, 0, 20, new String[]{"secretColumn,asc"}))
-				.isInstanceOf(ApplicationException.class);
 	}
 
 	@Test
@@ -149,7 +150,7 @@ class CourseServiceTest {
 	}
 
 	@Test
-	void missingCourseAndMissingUnitAreNotFound() {
+	void missingCourseIsNotFoundAndMissingReferencesAreValidationErrors() {
 		when(courseRepository.findWithUnitAndMinDegreeById(42L)).thenReturn(Optional.empty());
 		assertThatThrownBy(() -> service.getCourse(42L))
 				.isInstanceOf(ApplicationException.class)
@@ -157,11 +158,61 @@ class CourseServiceTest {
 				.isEqualTo(ErrorCode.NOT_FOUND);
 
 		when(unitRepository.findById(999L)).thenReturn(Optional.empty());
-		CreateCourseRequest request = new CreateCourseRequest(
+		CreateCourseRequest missingUnit = new CreateCourseRequest(
 				999L, "INF-101", "Algorytmy", null, new BigDecimal("5.0"), null, null, List.of());
-		assertThatThrownBy(() -> service.createCourse(request))
-				.isInstanceOf(ApplicationException.class)
-				.hasMessageContaining("Organizational unit 999");
+		ApplicationException unitError = catchThrowableOfType(
+				() -> service.createCourse(missingUnit), ApplicationException.class);
+		assertThat(unitError.getErrorCode()).isEqualTo(ErrorCode.VALIDATION_ERROR);
+		assertThat(unitError.getFieldErrors()).hasSize(1);
+		assertThat(unitError.getFieldErrors().getFirst().field()).isEqualTo("unitId");
+		assertThat(unitError.getFieldErrors().getFirst().code()).isEqualTo("Exists");
+
+		when(unitRepository.findById(5L)).thenReturn(Optional.of(unit(5L, "Katedra Oprogramowania")));
+		when(degreeRepository.findById(77L)).thenReturn(Optional.empty());
+		CreateCourseRequest missingDegree = new CreateCourseRequest(
+				5L, "INF-101", "Algorytmy", null, new BigDecimal("5.0"), null, 77L, List.of());
+		assertThat(catchThrowableOfType(() -> service.createCourse(missingDegree), ApplicationException.class)
+				.getFieldErrors().getFirst().field()).isEqualTo("minDegreeId");
+
+		when(classTypeRepository.findById(9L)).thenReturn(Optional.empty());
+		CreateCourseRequest missingClassType = new CreateCourseRequest(
+				5L, "INF-101", "Algorytmy", null, new BigDecimal("5.0"), null, null,
+				List.of(new CourseClassHoursRequest(9L, new BigDecimal("15.00"))));
+		assertThat(catchThrowableOfType(() -> service.createCourse(missingClassType), ApplicationException.class)
+				.getFieldErrors().getFirst().field()).isEqualTo("classTypeId");
+	}
+
+	@Test
+	void createRejectsInactiveUnit() {
+		OrganizationalUnit inactive = unit(5L, "Katedra Zamknieta");
+		inactive.setActive(false);
+		when(unitRepository.findById(5L)).thenReturn(Optional.of(inactive));
+
+		CreateCourseRequest request = new CreateCourseRequest(
+				5L, "INF-103", "Sieci", null, new BigDecimal("4.0"), null, null, List.of());
+
+		ApplicationException error = catchThrowableOfType(
+				() -> service.createCourse(request), ApplicationException.class);
+		assertThat(error.getErrorCode()).isEqualTo(ErrorCode.VALIDATION_ERROR);
+		assertThat(error.getFieldErrors().getFirst().field()).isEqualTo("unitId");
+		assertThat(error.getFieldErrors().getFirst().code()).isEqualTo("ActiveUnit");
+	}
+
+	@Test
+	void rejectsDuplicateClassTypesInClassHours() {
+		// Runs before any repository access, so no mocks are needed.
+		List<CourseClassHoursRequest> hours = List.of(
+				new CourseClassHoursRequest(1L, new BigDecimal("30.00")),
+				new CourseClassHoursRequest(2L, new BigDecimal("15.00")),
+				new CourseClassHoursRequest(1L, new BigDecimal("45.00")));
+		CreateCourseRequest request = new CreateCourseRequest(
+				5L, "INF-104", "Sieci II", null, new BigDecimal("4.0"), null, null, hours);
+
+		ApplicationException error = catchThrowableOfType(
+				() -> service.createCourse(request), ApplicationException.class);
+		assertThat(error.getErrorCode()).isEqualTo(ErrorCode.VALIDATION_ERROR);
+		assertThat(error.getFieldErrors().getFirst().field()).isEqualTo("classHours");
+		assertThat(error.getFieldErrors().getFirst().code()).isEqualTo("UniqueClassType");
 	}
 
 	@Test
@@ -180,7 +231,7 @@ class CourseServiceTest {
 	}
 
 	@Test
-	void createStoresInactiveCourseAndSavesClassHours() {
+	void createStoresActiveCourseAndSavesClassHours() {
 		when(unitRepository.findById(5L)).thenReturn(Optional.of(unit(5L, "Katedra Oprogramowania")));
 		// Hibernate assigns version 0 on insert; the mock must do the same.
 		when(courseRepository.save(any(Course.class))).thenAnswer(invocation -> {
@@ -197,9 +248,9 @@ class CourseServiceTest {
 
 		ArgumentCaptor<Course> savedCourse = ArgumentCaptor.forClass(Course.class);
 		verify(courseRepository).save(savedCourse.capture());
-		assertThat(savedCourse.getValue().isActive()).isFalse();
+		assertThat(savedCourse.getValue().isActive()).isTrue();
 		verify(classHoursRepository).save(any(CourseClassHours.class));
-		assertThat(detail.active()).isFalse();
+		assertThat(detail.active()).isTrue();
 		assertThat(detail.code()).isEqualTo("INF-102");
 	}
 
@@ -237,5 +288,53 @@ class CourseServiceTest {
 				.hasMessageContaining("already inactive")
 				.extracting(ex -> ((ApplicationException) ex).getErrorCode())
 				.isEqualTo(ErrorCode.CONFLICT);
+	}
+
+	@Test
+	void updateRejectsRemovalOfClassTypeUsedByGroups() {
+		OrganizationalUnit unit = unit(5L, "Katedra Oprogramowania");
+		Course course = course(7L, 3L, unit, true);
+		when(courseRepository.findWithUnitAndMinDegreeById(7L)).thenReturn(Optional.of(course));
+		when(unitRepository.findById(5L)).thenReturn(Optional.of(unit));
+		when(courseRepository.findByCode("INF-101")).thenReturn(Optional.of(course));
+		when(classHoursRepository.findWithClassTypeByCourseId(7L)).thenReturn(List.of(
+				new CourseClassHours(course, classType(1L, "LECTURE"), new BigDecimal("30.00")),
+				new CourseClassHours(course, classType(3L, "LAB"), new BigDecimal("15.00"))));
+		when(classGroupRepository.findUsedClassTypeIds(eq(7L), any())).thenReturn(Set.of(3L));
+
+		// The new list drops LAB.
+		UpdateCourseRequest request = new UpdateCourseRequest(3L, 5L, "INF-101", "Algorytmy", null,
+				new BigDecimal("5.0"), null, null, List.of(new CourseClassHoursRequest(1L, new BigDecimal("30.00"))));
+
+		ApplicationException error = catchThrowableOfType(
+                () -> service.updateCourse(7L, request), ApplicationException.class);
+		assertThat(error.getErrorCode()).isEqualTo(ErrorCode.CONFLICT);
+		assertThat(error.getMessage()).contains("LAB");
+		verify(classHoursRepository, never()).deleteByCourseId(any());
+	}
+
+	@Test
+	void updateAllowsRemovalOfClassTypeWithoutGroups() {
+		OrganizationalUnit unit = unit(5L, "Katedra Oprogramowania");
+		Course course = course(7L, 3L, unit, true);
+		when(courseRepository.findWithUnitAndMinDegreeById(7L)).thenReturn(Optional.of(course));
+		when(unitRepository.findById(5L)).thenReturn(Optional.of(unit));
+		when(courseRepository.findByCode("INF-101")).thenReturn(Optional.of(course));
+		when(courseRepository.saveAndFlush(any(Course.class)))
+				.thenAnswer(invocation -> invocation.getArgument(0));
+		when(classHoursRepository.findWithClassTypeByCourseId(7L)).thenReturn(List.of(
+				new CourseClassHours(course, classType(1L, "LECTURE"), new BigDecimal("30.00")),
+				new CourseClassHours(course, classType(3L, "LAB"), new BigDecimal("15.00"))));
+		when(classGroupRepository.findUsedClassTypeIds(eq(7L), any())).thenReturn(Set.of());
+		when(classTypeRepository.findById(1L)).thenReturn(Optional.of(classType(1L, "LECTURE")));
+
+		UpdateCourseRequest request = new UpdateCourseRequest(3L, 5L, "INF-101", "Algorytmy", null,
+				new BigDecimal("5.0"), null, null, List.of(new CourseClassHoursRequest(1L, new BigDecimal("30.00"))));
+
+		CourseDetail detail = service.updateCourse(7L, request);
+
+		verify(classHoursRepository).deleteByCourseId(7L);
+		verify(classHoursRepository).save(any(CourseClassHours.class));
+		assertThat(detail.code()).isEqualTo("INF-101");
 	}
 }

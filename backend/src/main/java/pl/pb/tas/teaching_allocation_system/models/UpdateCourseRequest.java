@@ -23,5 +23,5 @@ public record UpdateCourseRequest(
 		@NotNull @DecimalMin("0.0") @Digits(integer = 3, fraction = 1) BigDecimal ects,
 		@Size(max = 50) String usosId,
 		Long minDegreeId,
-		@Valid List<CourseClassHoursRequest> classHours) {
+		@NotNull List<@NotNull @Valid CourseClassHoursRequest> classHours) {
 }

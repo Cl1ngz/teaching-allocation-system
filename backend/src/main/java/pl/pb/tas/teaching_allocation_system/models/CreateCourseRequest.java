@@ -12,7 +12,7 @@ import jakarta.validation.constraints.Size;
 
 /**
  * Body of POST /api/v1/courses. The 'active' flag is not part of the payload:
- * a new course is always inactive and only the activate/deactivate endpoints
+ * a new course is always active and only the activate/deactivate endpoints
  * change that flag.
  */
 public record CreateCourseRequest(
@@ -23,5 +23,5 @@ public record CreateCourseRequest(
 		@NotNull @DecimalMin("0.0") @Digits(integer = 3, fraction = 1) BigDecimal ects,
 		@Size(max = 50) String usosId,
 		Long minDegreeId,
-		@Valid List<CourseClassHoursRequest> classHours) {
+		@NotNull List<@NotNull @Valid CourseClassHoursRequest> classHours) {
 }

@@ -7,6 +7,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import pl.pb.tas.teaching_allocation_system.repositories.AcademicDegreeRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.AcademicYearRepository;
+import pl.pb.tas.teaching_allocation_system.repositories.ClassGroupRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.ClassTypeRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.CourseClassHoursRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.CourseRepository;
@@ -52,4 +53,7 @@ class TeachingAllocationSystemApplicationTests {
 
 	@MockitoBean
 	private OrganizationalUnitRepository organizationalUnitRepository;
+
+	@MockitoBean
+	private ClassGroupRepository classGroupRepository;
 }

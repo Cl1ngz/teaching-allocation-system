@@ -151,8 +151,7 @@ class CourseControllerTest {
 						.content(CREATE_BODY))
 				.andExpect(status().isCreated())
 				.andExpect(header().string("Location", "/api/v1/courses/7"))
-				.andExpect(jsonPath("$.id").value(7))
-				.andExpect(jsonPath("$.active").value(false));
+				.andExpect(jsonPath("$.id").value(7));
 	}
 
 	@Test
@@ -169,9 +168,46 @@ class CourseControllerTest {
 								"""))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+				.andExpect(jsonPath("$.detail").value("Request validation failed."))
 				.andExpect(jsonPath("$.errors").isNotEmpty())
+				.andExpect(jsonPath("$.errors[0].field").isNotEmpty())
+				.andExpect(jsonPath("$.errors[0].code").isNotEmpty())
+				.andExpect(jsonPath("$.errors[0].message").isNotEmpty())
 				.andExpect(jsonPath("$.errorId").isNotEmpty())
 				.andExpect(jsonPath("$.timestamp").isNotEmpty());
+	}
+
+	@Test
+	void createRequiresClassHours() throws Exception {
+		mockMvc.perform(post("/api/v1/courses")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{
+								  "unitId": 5,
+								  "code": "INF-101",
+								  "name": "Algorytmy i struktury danych",
+								  "ects": 5.0
+								}
+								"""))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+				.andExpect(jsonPath("$.errors[0].field").value("classHours"));
+	}
+
+	@Test
+	void validationErrorResponseListsFieldErrors() throws Exception {
+		when(courseService.updateCourse(eq(7L), any(UpdateCourseRequest.class)))
+				.thenThrow(ApplicationException.invalidField("unitId", "ActiveUnit", "unit must be active"));
+
+		mockMvc.perform(put("/api/v1/courses/7")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content(UPDATE_BODY))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.detail").value("Request validation failed."))
+				.andExpect(jsonPath("$.errors[0].field").value("unitId"))
+				.andExpect(jsonPath("$.errors[0].code").value("ActiveUnit"))
+				.andExpect(jsonPath("$.errors[0].message").value("unit must be active"))
+				.andExpect(jsonPath("$.errorId").isNotEmpty());
 	}
 
 	@Test

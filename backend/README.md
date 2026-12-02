@@ -135,14 +135,13 @@ for duplicate code/USOS id and for stale versions.
 - **Response HTTP Code:** `201 Created`, `Location` header with the new URL
 - The body carries `unitId`, `code`, `name`, `nameEn`, `ects`, `usosId`,
   `minDegreeId` (optional) and `classHours` (list of `classTypeId` +
-  `hours`). A new course is created **inactive**; use the activate endpoint
-  to make it visible to planning.
+  `hours`). A new course is active by default.
 
 #### Update course
 
 - **URL:** `/api/v1/courses/{id}`
 - **Method:** `PUT`
-- **Response HTTP Codes:** `200 OK`, `409` on stale `version`
+- **Response HTTP Codes:** `200 OK`, `409` on stale `version`, duplicate code/USOS id, or a removed class type still used by groups
 - Same body as create plus the `version` read with the details. The update
   fully replaces the course fields and its `classHours`.
 

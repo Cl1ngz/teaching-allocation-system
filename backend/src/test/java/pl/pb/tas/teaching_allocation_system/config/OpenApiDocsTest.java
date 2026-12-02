@@ -12,6 +12,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import pl.pb.tas.teaching_allocation_system.repositories.AcademicDegreeRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.AcademicYearRepository;
+import pl.pb.tas.teaching_allocation_system.repositories.ClassGroupRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.ClassTypeRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.CourseClassHoursRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.CourseRepository;
@@ -64,6 +65,9 @@ class OpenApiDocsTest {
 
     @MockitoBean
     private OrganizationalUnitRepository organizationalUnitRepository;
+
+    @MockitoBean
+    private ClassGroupRepository classGroupRepository;
 
     @Test
     @DisplayName("OpenAPI document is served as JSON and lists the existing endpoints")
