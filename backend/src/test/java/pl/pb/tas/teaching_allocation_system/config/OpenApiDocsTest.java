@@ -7,7 +7,19 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+
+import pl.pb.tas.teaching_allocation_system.repositories.AcademicDegreeRepository;
+import pl.pb.tas.teaching_allocation_system.repositories.AcademicYearRepository;
+import pl.pb.tas.teaching_allocation_system.repositories.ClassGroupRepository;
+import pl.pb.tas.teaching_allocation_system.repositories.ClassTypeRepository;
+import pl.pb.tas.teaching_allocation_system.repositories.CourseClassHoursRepository;
+import pl.pb.tas.teaching_allocation_system.repositories.CourseRepository;
+import pl.pb.tas.teaching_allocation_system.repositories.OrganizationalUnitRepository;
+import pl.pb.tas.teaching_allocation_system.repositories.PositionRepository;
+import pl.pb.tas.teaching_allocation_system.repositories.SemesterRepository;
+import pl.pb.tas.teaching_allocation_system.repositories.TeacherRepository;
 
 import static org.hamcrest.Matchers.is;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -15,7 +27,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-// The "test" profile disables the database, like in contextLoads.
+// The "test" profile disables the database, like in contextLoads. The
+// repositories must be mocked: services (teacher, academic year, course, ...)
+// need them, and without the datasource auto-configuration Spring Data
+// does not create the beans.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
@@ -23,6 +38,36 @@ class OpenApiDocsTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @MockitoBean
+    private TeacherRepository teacherRepository;
+
+    @MockitoBean
+    private AcademicYearRepository academicYearRepository;
+
+    @MockitoBean
+    private SemesterRepository semesterRepository;
+
+    @MockitoBean
+    private AcademicDegreeRepository academicDegreeRepository;
+
+    @MockitoBean
+    private PositionRepository positionRepository;
+
+    @MockitoBean
+    private ClassTypeRepository classTypeRepository;
+
+    @MockitoBean
+    private CourseRepository courseRepository;
+
+    @MockitoBean
+    private CourseClassHoursRepository courseClassHoursRepository;
+
+    @MockitoBean
+    private OrganizationalUnitRepository organizationalUnitRepository;
+
+    @MockitoBean
+    private ClassGroupRepository classGroupRepository;
 
     @Test
     @DisplayName("OpenAPI document is served as JSON and lists the existing endpoints")
