@@ -208,33 +208,36 @@ public class CourseService {
 		}
 	}
 
+	/**
+	 * Spring MVC splits comma-separated parameter values into separate array
+	 * elements, so "sort=name,asc" arrives as ["name", "asc"] (encoding the
+	 * comma does not help: it is decoded before splitting). All elements are
+	 * flattened into one token list; a token is a direction when it is
+	 * literally "asc"/"desc", otherwise the next sort field.
+	 */
 	private Sort resolveSort(String[] sort) {
 		if (sort == null || sort.length == 0) {
 			return Sort.by(Sort.Order.asc("c.id"));
 		}
 
+		String[] tokens = String.join(",", sort).split(",");
 		Sort sortResult = Sort.unsorted();
-		for (String value : sort) {
-			if (value == null || value.isBlank()) {
-				throw invalidParameter("Parameter 'sort' contains an invalid value.");
-			}
-			String[] parts = value.split(",", -1);
-			String field = parts[0].trim();
+		for (int i = 0; i < tokens.length;) {
+			String field = tokens[i].trim();
 			if (!SORT_FIELDS.contains(field)) {
 				throw invalidParameter("Unsupported sort field: " + field + ".");
 			}
 
 			Sort.Direction direction = Sort.Direction.ASC;
-			if (parts.length == 2) {
-				try {
-					direction = Sort.Direction.fromString(parts[1].trim().toUpperCase(Locale.ROOT));
-				} catch (IllegalArgumentException exception) {
-					throw invalidParameter("Parameter 'sort' has an invalid direction. Use asc or desc.");
+			if (i + 1 < tokens.length) {
+				String next = tokens[i + 1].trim();
+				if (next.equalsIgnoreCase("asc") || next.equalsIgnoreCase("desc")) {
+					direction = Sort.Direction.fromString(next.toUpperCase(Locale.ROOT));
+					i++;
 				}
-			} else if (parts.length != 1) {
-				throw invalidParameter("Parameter 'sort' must use the format field or field,direction.");
 			}
 			sortResult = sortResult.and(Sort.by(direction, SORT_PROPERTIES.get(field)));
+			i++;
 		}
 		return sortResult;
 	}

@@ -25,6 +25,7 @@ import pl.pb.tas.teaching_allocation_system.services.CourseService;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -101,6 +102,16 @@ class CourseControllerTest {
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
 				.andExpect(jsonPath("$.errorId").isNotEmpty());
+	}
+
+	@Test
+	void acceptsDocumentedSortFormat() throws Exception {
+		when(courseService.getCourses(isNull(), isNull(), isNull(), eq(0), isNull(), any(String[].class)))
+				.thenReturn(new PageResponse<>(List.of(), 0, 20, 0, 0));
+
+		mockMvc.perform(get("/api/v1/courses").param("sort", "name,asc"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.content").isEmpty());
 	}
 
 	@Test
