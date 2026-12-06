@@ -15,7 +15,7 @@ import pl.pb.tas.teaching_allocation_system.models.enums.EmploymentType;
  */
 @Schema(description = "Pensum rule to create.")
 public record CreatePensumRuleRequest(
-        @NotNull @Schema(description = "Position identifier from /api/v1/dictionaries/positions.", example = "3") Long positionId,
+        @NotNull @Schema(description = "Position identifier from /api/v1/positions.", example = "3") Long positionId,
         @NotNull @Schema(example = "RESEARCH_TEACHING") EmployeeGroup employeeGroup,
         @NotNull @Schema(example = "PRIMARY") EmploymentType employmentType,
         @NotNull
