@@ -79,12 +79,13 @@ public class PensumRuleService {
     @Transactional
     public PensumRuleResponse createRule(CreatePensumRuleRequest request) {
         if (request.validTo() != null && request.validTo().isBefore(request.validFrom())) {
-            throw new ApplicationException(ErrorCode.VALIDATION_ERROR,
-                    "validTo must be on or after validFrom.");
+            throw ApplicationException.invalidField("validTo", "ValidPeriod",
+                    "validTo must be on or after validFrom");
         }
 
         Position position = positionRepository.findById(request.positionId())
-                .orElseThrow(() -> new ApplicationException(ErrorCode.NOT_FOUND, "Position not found."));
+                   .orElseThrow(() -> ApplicationException.invalidField("positionId", "Exists",
+                        "position does not exist"));
 
         List<PensumRule> existing = pensumRuleRepository
                 .findByPositionIdAndEmployeeGroupAndEmploymentTypeOrderByValidFromAsc(
@@ -117,8 +118,8 @@ public class PensumRuleService {
                     "The pensum rule is already closed. Create a new rule instead of editing a closed one.");
         }
         if (request.validTo().isBefore(rule.getValidFrom())) {
-            throw new ApplicationException(ErrorCode.VALIDATION_ERROR,
-                    "validTo must be on or after validFrom.");
+            throw ApplicationException.invalidField("validTo", "ValidPeriod",
+                    "validTo must be on or after validFrom");
         }
 
         rule.setValidTo(request.validTo());
