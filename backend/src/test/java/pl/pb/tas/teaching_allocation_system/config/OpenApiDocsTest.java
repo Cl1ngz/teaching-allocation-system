@@ -20,6 +20,7 @@ import pl.pb.tas.teaching_allocation_system.repositories.OrganizationalUnitRepos
 import pl.pb.tas.teaching_allocation_system.repositories.PositionRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.SemesterRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.TeacherRepository;
+import pl.pb.tas.teaching_allocation_system.repositories.PensumRuleRepository;
 
 import static org.hamcrest.Matchers.is;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -68,6 +69,9 @@ class OpenApiDocsTest {
 
     @MockitoBean
     private ClassGroupRepository classGroupRepository;
+
+    @MockitoBean
+    private PensumRuleRepository pensumRuleRepository;
 
     @Test
     @DisplayName("OpenAPI document is served as JSON and lists the existing endpoints")

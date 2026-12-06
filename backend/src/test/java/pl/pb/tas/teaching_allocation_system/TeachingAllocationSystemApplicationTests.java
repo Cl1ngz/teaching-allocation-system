@@ -15,6 +15,7 @@ import pl.pb.tas.teaching_allocation_system.repositories.OrganizationalUnitRepos
 import pl.pb.tas.teaching_allocation_system.repositories.PositionRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.SemesterRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.TeacherRepository;
+import pl.pb.tas.teaching_allocation_system.repositories.PensumRuleRepository;
 
 // The "test" profile keeps the database auto-configuration disabled, so this test
 // does not require a running PostgreSQL instance. Database integration tests
@@ -56,4 +57,7 @@ class TeachingAllocationSystemApplicationTests {
 
 	@MockitoBean
 	private ClassGroupRepository classGroupRepository;
+
+  @MockitoBean
+    private PensumRuleRepository pensumRuleRepository;
 }
