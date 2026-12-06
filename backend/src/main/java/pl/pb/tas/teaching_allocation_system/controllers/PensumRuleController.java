@@ -104,24 +104,38 @@ public class PensumRuleController {
               "type": "about:blank",
               "title": "Bad Request",
               "status": 400,
-              "detail": "validTo must be on or after validFrom.",
+              "detail": "Request validation failed.",
               "instance": "/api/v1/pensum-rules/1/close",
               "code": "VALIDATION_ERROR",
               "timestamp": "2026-11-25T16:30:00Z",
-              "errorId": "550e8400-e29b-41d4-a716-446655440000"
+              "errorId": "550e8400-e29b-41d4-a716-446655440000",
+              "errors": [
+                {
+                  "field": "validTo",
+                  "code": "ValidPeriod",
+                  "message": "validTo must be on or after validFrom"
+                }
+              ]
             }
             """;
 
-    private static final String POSITION_NOT_FOUND_EXAMPLE = """
+    private static final String POSITION_DOES_NOT_EXIST_EXAMPLE = """
             {
               "type": "about:blank",
-              "title": "Not Found",
-              "status": 404,
-              "detail": "Position not found.",
+              "title": "Bad Request",
+              "status": 400,
+              "detail": "Request validation failed.",
               "instance": "/api/v1/pensum-rules",
-              "code": "NOT_FOUND",
+              "code": "VALIDATION_ERROR",
               "timestamp": "2026-11-25T16:30:10Z",
-              "errorId": "3f2504e0-4f89-11d3-9a0c-0305e82c3301"
+              "errorId": "3f2504e0-4f89-11d3-9a0c-0305e82c3301",
+              "errors": [
+                {
+                  "field": "positionId",
+                  "code": "Exists",
+                  "message": "position does not exist"
+                }
+              ]
             }
             """;
 
@@ -241,14 +255,14 @@ public class PensumRuleController {
                     content = @Content(mediaType = "application/json",
                             schema = @Schema(implementation = PensumRuleResponse.class),
                             examples = @ExampleObject(value = RULE_EXAMPLE))),
-            @ApiResponse(responseCode = "400", description = "Invalid or malformed request (VALIDATION_ERROR, MALFORMED_REQUEST)",
+            @ApiResponse(responseCode = "400",
+                    description = "Invalid or malformed request, or position does not exist (VALIDATION_ERROR, MALFORMED_REQUEST)",
                     content = @Content(mediaType = "application/problem+json",
                             schema = @Schema(implementation = ApiErrorResponse.class),
-                            examples = @ExampleObject(value = VALIDATION_ERROR_EXAMPLE))),
-            @ApiResponse(responseCode = "404", description = "Position not found (NOT_FOUND)",
-                    content = @Content(mediaType = "application/problem+json",
-                            schema = @Schema(implementation = ApiErrorResponse.class),
-                            examples = @ExampleObject(value = POSITION_NOT_FOUND_EXAMPLE))),
+                            examples = {
+                                    @ExampleObject(name = "Invalid field", value = VALIDATION_ERROR_EXAMPLE),
+                                    @ExampleObject(name = "Position does not exist", value = POSITION_DOES_NOT_EXIST_EXAMPLE)
+                            })),
             @ApiResponse(responseCode = "409", description = "Validity period overlaps an existing rule (CONFLICT)",
                     content = @Content(mediaType = "application/problem+json",
                             schema = @Schema(implementation = ApiErrorResponse.class),
