@@ -133,7 +133,7 @@ class PensumRuleControllerTest {
     }
 
     @Test
-    @DisplayName("POST /pensum-rules maps overlap to 409 CONFLICT and unknown position to 404 NOT_FOUND")
+    @DisplayName("POST /pensum-rules maps overlap to 409 CONFLICT and unknown position to 400 VALIDATION_ERROR")
     void createErrors() throws Exception {
         when(pensumRuleService.createRule(any(CreatePensumRuleRequest.class)))
                 .thenThrow(new ApplicationException(ErrorCode.CONFLICT, "Overlapping rule."));
@@ -144,12 +144,14 @@ class PensumRuleControllerTest {
                 .andExpect(jsonPath("$.code").value("CONFLICT"));
 
         when(pensumRuleService.createRule(any(CreatePensumRuleRequest.class)))
-                .thenThrow(new ApplicationException(ErrorCode.NOT_FOUND, "Position not found."));
+                .thenThrow(ApplicationException.invalidField("positionId", "Exists", "position does not exist"));
 
         mockMvc.perform(post("/api/v1/pensum-rules")
                         .contentType(MediaType.APPLICATION_JSON).content(VALID_CREATE))
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.code").value("NOT_FOUND"));
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.errors[0].field").value("positionId"))
+                .andExpect(jsonPath("$.errors[0].code").value("Exists"));
     }
 
     @Test
