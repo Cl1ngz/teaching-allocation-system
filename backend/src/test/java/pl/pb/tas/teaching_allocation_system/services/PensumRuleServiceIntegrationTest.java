@@ -156,12 +156,12 @@ class PensumRuleServiceIntegrationTest {
                 .isInstanceOfSatisfying(ApplicationException.class,
                         ex -> assertThat(ex.getErrorCode()).isEqualTo(ErrorCode.CONFLICT));
 
-        // Unknown position / rule id -> NOT_FOUND
+        // Unknown position -> VALIDATION_ERROR (400), unknown rule id -> NOT_FOUND (404)
         assertThatThrownBy(() -> service.createRule(new CreatePensumRuleRequest(
                 999_999L, EmployeeGroup.TEACHING, EmploymentType.PRIMARY,
                 new BigDecimal("360.00"), LocalDate.of(2026, 10, 1), null)))
                 .isInstanceOfSatisfying(ApplicationException.class,
-                        ex -> assertThat(ex.getErrorCode()).isEqualTo(ErrorCode.NOT_FOUND));
+                        ex -> assertThat(ex.getErrorCode()).isEqualTo(ErrorCode.VALIDATION_ERROR));
 
         assertThatThrownBy(() -> service.closeRule(
                 999_999L, new ClosePensumRuleRequest(LocalDate.of(2026, 9, 30))))
