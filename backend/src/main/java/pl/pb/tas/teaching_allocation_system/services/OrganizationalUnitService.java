@@ -75,8 +75,8 @@ public class OrganizationalUnitService {
         OrganizationalUnit parent = request.parentId() == null ? null : requireParent(request.parentId());
         validateParentHierarchy(request.unitType(), parent);
         if (parent != null && !parent.isActive()) {
-            throw new ApplicationException(ErrorCode.CONFLICT,
-                    "Cannot create an active unit under an inactive parent unit.");
+            throw ApplicationException.invalidField("parentId", "ActiveUnit",
+                    "parent unit must be active");
         }
 
         OrganizationalUnit unit = new OrganizationalUnit(request.unitType(), request.name().trim(), parent);
@@ -111,8 +111,8 @@ public class OrganizationalUnitService {
 
         validateParentHierarchy(targetType, newParent);
         if (newParent != null && unit.isActive() && !newParent.isActive()) {
-            throw new ApplicationException(ErrorCode.CONFLICT,
-                    "Cannot move an active unit under an inactive parent unit.");
+            throw ApplicationException.invalidField("parentId", "ActiveUnit",
+                    "parent unit must be active");
         }
 
         String normalizedUsosId = blankToNull(request.usosId());
@@ -175,8 +175,8 @@ public class OrganizationalUnitService {
 
     private OrganizationalUnit requireParent(Long parentId) {
         return unitRepository.findWithParentById(parentId)
-                .orElseThrow(() -> new ApplicationException(ErrorCode.NOT_FOUND,
-                        "Parent organizational unit " + parentId + " does not exist."));
+                .orElseThrow(() -> ApplicationException.invalidField("parentId", "Exists",
+                        "parent unit does not exist"));
     }
 
     private void assertNoCycle(OrganizationalUnit movingUnit, OrganizationalUnit candidateParent) {
