@@ -129,7 +129,7 @@ class OrganizationalUnitServiceIntegrationTest {
     }
 
     @Test
-    @DisplayName("Parent hierarchy validation: division directly under faculty returns 400 VALIDATION_ERROR")
+    @DisplayName("Parent validation: wrong parent type, missing or inactive parent returns 400 VALIDATION_ERROR")
     void validatesParentHierarchy() {
         OrganizationalUnit wi = unitByUsos("DEV-W1");
         OrganizationalUnit z111 = unitByUsos("DEV-Z111");
@@ -165,6 +165,29 @@ class OrganizationalUnitServiceIntegrationTest {
                 UnitType.FACULTY, "Duplikat USOS", null, null, "DEV-W1")))
                 .isInstanceOfSatisfying(ApplicationException.class,
                         ex -> assertThat(ex.getErrorCode()).isEqualTo(ErrorCode.CONFLICT));
+
+        // Parent that does not exist -> 400 VALIDATION_ERROR on parentId
+        assertThatThrownBy(() -> service.createUnit(new CreateOrganizationalUnitRequest(
+                UnitType.DEPARTMENT, "Katedra Bez Rodzica", null, 999_999L, null)))
+                .isInstanceOfSatisfying(ApplicationException.class, ex -> {
+                    assertThat(ex.getErrorCode()).isEqualTo(ErrorCode.VALIDATION_ERROR);
+                    assertThat(ex.getFieldErrors()).hasSize(1);
+                    assertThat(ex.getFieldErrors().get(0).field()).isEqualTo("parentId");
+                    assertThat(ex.getFieldErrors().get(0).code()).isEqualTo("Exists");
+                });
+
+        // Inactive parent -> 400 VALIDATION_ERROR on parentId
+        OrganizationalUnitDetail closedFaculty = service.createUnit(new CreateOrganizationalUnitRequest(
+                UnitType.FACULTY, "Wydział Wygaszony", null, null, null));
+        service.deactivateUnit(closedFaculty.id());
+        assertThatThrownBy(() -> service.createUnit(new CreateOrganizationalUnitRequest(
+                UnitType.DEPARTMENT, "Katedra Pod Nieaktywnym", null, closedFaculty.id(), null)))
+                .isInstanceOfSatisfying(ApplicationException.class, ex -> {
+                    assertThat(ex.getErrorCode()).isEqualTo(ErrorCode.VALIDATION_ERROR);
+                    assertThat(ex.getFieldErrors()).hasSize(1);
+                    assertThat(ex.getFieldErrors().get(0).field()).isEqualTo("parentId");
+                    assertThat(ex.getFieldErrors().get(0).code()).isEqualTo("ActiveUnit");
+                });
     }
 
     @Test
