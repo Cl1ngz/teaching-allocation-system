@@ -1,9 +1,12 @@
 package pl.pb.tas.teaching_allocation_system.repositories;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import pl.pb.tas.teaching_allocation_system.models.entities.Employment;
 
@@ -12,4 +15,13 @@ public interface EmploymentRepository extends JpaRepository<Employment, Long> {
 	/** Employment history of a teacher, newest first, with unit and position in the same query. */
 	@EntityGraph(attributePaths = { "unit", "position" })
 	List<Employment> findByTeacherIdOrderByValidFromDesc(Long teacherId);
+
+	/** Number of employments in force in the given unit on the given date. */
+	@Query("""
+			select count(e) from Employment e
+			where e.unit.id = :unitId
+				and e.validFrom <= :date
+				and (e.validTo is null or e.validTo >= :date)
+			""")
+	long countActiveByUnitIdOn(@Param("unitId") Long unitId, @Param("date") LocalDate date);
 }
