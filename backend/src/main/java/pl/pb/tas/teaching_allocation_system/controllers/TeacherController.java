@@ -91,16 +91,64 @@ public class TeacherController {
 							})),
 			@ApiResponse(responseCode = "404", description = "The endpoint does not exist (NOT_FOUND)",
 					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class))),
+							schema = @Schema(implementation = ApiErrorResponse.class),
+							examples = @ExampleObject(value = """
+									{
+									  "type": "about:blank",
+									  "title": "Not Found",
+									  "status": 404,
+									  "detail": "The requested resource was not found.",
+									  "instance": "/api/v1/unknown",
+									  "code": "NOT_FOUND",
+									  "timestamp": "2026-11-25T16:30:10Z",
+									  "errorId": "3f2504e0-4f89-11d3-9a0c-0305e82c3301"
+									}
+									"""))),
 			@ApiResponse(responseCode = "405", description = "The HTTP method is not allowed (METHOD_NOT_ALLOWED)",
 					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class))),
+							schema = @Schema(implementation = ApiErrorResponse.class),
+							examples = @ExampleObject(value = """
+									{
+									  "type": "about:blank",
+									  "title": "Method Not Allowed",
+									  "status": 405,
+									  "detail": "The HTTP method is not allowed for this resource.",
+									  "instance": "/api/v1/teachers",
+									  "code": "METHOD_NOT_ALLOWED",
+									  "timestamp": "2026-11-25T16:30:15Z",
+									  "errorId": "c9bf9e57-1685-4c89-bafb-ff5af830be8a"
+									}
+									"""))),
 			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
 					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class))),
+							schema = @Schema(implementation = ApiErrorResponse.class),
+							examples = @ExampleObject(value = """
+									{
+									  "type": "about:blank",
+									  "title": "Service Unavailable",
+									  "status": 503,
+									  "detail": "The service is temporarily unavailable. Try again later.",
+									  "instance": "/api/v1/teachers",
+									  "code": "SERVICE_UNAVAILABLE",
+									  "timestamp": "2026-11-25T16:30:25Z",
+									  "errorId": "f47ac10b-58cc-4372-a567-0e02b2c3d479"
+									}
+									"""))),
 			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
 					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class)))
+							schema = @Schema(implementation = ApiErrorResponse.class),
+							examples = @ExampleObject(value = """
+									{
+									  "type": "about:blank",
+									  "title": "Internal Server Error",
+									  "status": 500,
+									  "detail": "An unexpected error occurred.",
+									  "instance": "/api/v1/teachers",
+									  "code": "INTERNAL_ERROR",
+									  "timestamp": "2026-11-25T16:30:30Z",
+									  "errorId": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d"
+									}
+									""")))
 	})
 	public ResponseEntity<PageResponse<TeacherListItem>> listTeachers(
 			@Parameter(description = "Filter by the active flag.")
@@ -211,10 +259,19 @@ public class TeacherController {
 			@ApiResponse(responseCode = "200", description = "Teacher deactivated",
 					content = @Content(mediaType = "application/json",
 							schema = @Schema(implementation = TeacherDetail.class))),
+			@ApiResponse(responseCode = "400", description = "Malformed id (MALFORMED_REQUEST)",
+					content = @Content(mediaType = "application/problem+json",
+							schema = @Schema(implementation = ApiErrorResponse.class))),
 			@ApiResponse(responseCode = "404", description = "No teacher with this id (NOT_FOUND)",
 					content = @Content(mediaType = "application/problem+json",
 							schema = @Schema(implementation = ApiErrorResponse.class))),
 			@ApiResponse(responseCode = "409", description = "Teacher is already inactive (CONFLICT)",
+					content = @Content(mediaType = "application/problem+json",
+							schema = @Schema(implementation = ApiErrorResponse.class))),
+			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
+					content = @Content(mediaType = "application/problem+json",
+							schema = @Schema(implementation = ApiErrorResponse.class))),
+			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
 					content = @Content(mediaType = "application/problem+json",
 							schema = @Schema(implementation = ApiErrorResponse.class)))
 	})
@@ -228,10 +285,19 @@ public class TeacherController {
 			@ApiResponse(responseCode = "200", description = "Teacher activated",
 					content = @Content(mediaType = "application/json",
 							schema = @Schema(implementation = TeacherDetail.class))),
+			@ApiResponse(responseCode = "400", description = "Malformed id (MALFORMED_REQUEST)",
+					content = @Content(mediaType = "application/problem+json",
+							schema = @Schema(implementation = ApiErrorResponse.class))),
 			@ApiResponse(responseCode = "404", description = "No teacher with this id (NOT_FOUND)",
 					content = @Content(mediaType = "application/problem+json",
 							schema = @Schema(implementation = ApiErrorResponse.class))),
 			@ApiResponse(responseCode = "409", description = "Teacher is already active (CONFLICT)",
+					content = @Content(mediaType = "application/problem+json",
+							schema = @Schema(implementation = ApiErrorResponse.class))),
+			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
+					content = @Content(mediaType = "application/problem+json",
+							schema = @Schema(implementation = ApiErrorResponse.class))),
+			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
 					content = @Content(mediaType = "application/problem+json",
 							schema = @Schema(implementation = ApiErrorResponse.class)))
 	})
