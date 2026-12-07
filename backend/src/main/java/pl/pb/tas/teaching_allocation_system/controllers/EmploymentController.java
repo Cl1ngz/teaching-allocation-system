@@ -99,6 +99,32 @@ public class EmploymentController {
 				.created(URI.create("/api/v1/employments/" + created.id()))
 				.body(created);
 	}
+	
+	@GetMapping("/employments/{id}")
+	@Operation(
+			summary = "Employment details",
+			description = "Returns a single employment record with unit and position.")
+	@ApiResponses({
+			@ApiResponse(responseCode = "200", description = "Employment details",
+					content = @Content(mediaType = "application/json",
+							schema = @Schema(implementation = TeacherEmploymentItem.class))),
+			@ApiResponse(responseCode = "400", description = "Malformed employment id (MALFORMED_REQUEST)",
+					content = @Content(mediaType = "application/problem+json",
+							schema = @Schema(implementation = ApiErrorResponse.class))),
+			@ApiResponse(responseCode = "404", description = "Employment does not exist (NOT_FOUND)",
+					content = @Content(mediaType = "application/problem+json",
+							schema = @Schema(implementation = ApiErrorResponse.class))),
+			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
+					content = @Content(mediaType = "application/problem+json",
+							schema = @Schema(implementation = ApiErrorResponse.class))),
+			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
+					content = @Content(mediaType = "application/problem+json",
+							schema = @Schema(implementation = ApiErrorResponse.class)))
+	})
+	public TeacherEmploymentItem getEmployment(
+			@PathVariable @Parameter(description = "Employment id.") long id) {
+		return employmentService.getEmployment(id);
+	}
 
 	@PutMapping("/employments/{id}")
 	@Operation(
