@@ -47,6 +47,10 @@ public class EmploymentService {
 		this.positionRepository = positionRepository;
 		this.clock = clock;
 	}
+	
+		public TeacherEmploymentItem getEmployment(long id) {
+		return toItem(requireEmployment(id), LocalDate.now(clock));
+	}
 
 	public List<TeacherEmploymentItem> getTeacherEmployments(long teacherId) {
 		requireTeacher(teacherId);
@@ -80,7 +84,9 @@ public class EmploymentService {
 	public TeacherEmploymentItem updateEmployment(long id, UpdateEmploymentRequest request) {
 		Employment employment = requireEmployment(id);
 		validatePeriod(request.validFrom(), request.validTo());
-		OrganizationalUnit unit = requireActiveUnit(request.unitId());
+		OrganizationalUnit unit = request.unitId().equals(employment.getUnit().getId())
+				? employment.getUnit()
+				: requireActiveUnit(request.unitId());
 		Position position = requirePosition(request.positionId());
 		assertNoPrimaryOverlap(
 				employment.getTeacher().getId(), id, request.employmentType(), request.validFrom(), request.validTo());
