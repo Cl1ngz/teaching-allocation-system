@@ -188,6 +188,28 @@ class EmploymentServiceTest {
 		assertThat(ended.validTo()).isEqualTo(LocalDate.of(2026, 11, 19));
 		assertThat(ended.current()).isFalse();
 	}
+	
+	@Test
+	void getEmploymentAndUpdateInDeactivatedUnitWhenUnitUnchanged() {
+		Teacher teacher = teacher(7L);
+		OrganizationalUnit deactivatedUnit = unit(3L, false);
+		Position position = position(4L);
+		Employment employment = new Employment(
+				teacher, deactivatedUnit, position, EmployeeGroup.RESEARCH_TEACHING, EmploymentType.PRIMARY,
+				new BigDecimal("1.00"), LocalDate.of(2026, 10, 1), null);
+		ReflectionTestUtils.setField(employment, "id", 20L);
+		when(employmentRepository.findWithDetailsById(20L)).thenReturn(Optional.of(employment));
+		when(positionRepository.findById(4L)).thenReturn(Optional.of(position));
+		when(employmentRepository.findByTeacherIdAndEmploymentType(7L, EmploymentType.PRIMARY))
+				.thenReturn(List.of(employment));
+		when(employmentRepository.saveAndFlush(any(Employment.class))).thenAnswer(inv -> inv.getArgument(0));
+		TeacherEmploymentItem fetched = service.getEmployment(20L);
+		assertThat(fetched.id()).isEqualTo(20L);
+		TeacherEmploymentItem updated = service.updateEmployment(20L, new UpdateEmploymentRequest(
+				3L, 4L, EmployeeGroup.TEACHING, EmploymentType.PRIMARY,
+				new BigDecimal("0.50"), LocalDate.of(2026, 10, 1), null));
+		assertThat(updated.fte()).isEqualByComparingTo("0.50");
+	}
 
 	private static Teacher teacher(Long id) {
 		AcademicDegree degree = new AcademicDegree("DR", "doktor", 20);
