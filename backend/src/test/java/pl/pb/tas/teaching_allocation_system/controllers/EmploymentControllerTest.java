@@ -57,6 +57,19 @@ class EmploymentControllerTest {
 	}
 
 	@Test
+	void getsEmploymentByIdAndReturnsNotFound() throws Exception {
+		when(employmentService.getEmployment(10L)).thenReturn(sampleItem(10L, null, true));
+		when(employmentService.getEmployment(99L))
+				.thenThrow(new ApplicationException(ErrorCode.NOT_FOUND, "Employment 99 does not exist."));
+		mockMvc.perform(get("/api/v1/employments/10"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.id").value(10))
+				.andExpect(jsonPath("$.positionCode").value("ADIUNKT"));
+		mockMvc.perform(get("/api/v1/employments/99"))
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.code").value("NOT_FOUND"));
+	}
+	@Test
 	void createsEmploymentWithLocationHeader() throws Exception {
 		when(employmentService.createEmployment(eq(7L), any(CreateEmploymentRequest.class)))
 				.thenReturn(sampleItem(15L, null, true));
