@@ -232,6 +232,19 @@ public class TeachingAssignmentController {
 			}
 			""";
 
+	private static final String NOTHING_TO_APPROVE_CONFLICT_EXAMPLE = """
+			{
+			  "type": "about:blank",
+			  "title": "Conflict",
+			  "status": 409,
+			  "detail": "Group L1 has no DRAFT assignments to approve.",
+			  "instance": "/api/v1/class-groups/11/assignments/approve",
+			  "code": "CONFLICT",
+			  "timestamp": "2026-12-07T18:00:20Z",
+			  "errorId": "c9bf9e57-1685-4c89-bafb-ff5af830be8a"
+			}
+			""";
+
 	private static final String SERVICE_UNAVAILABLE_EXAMPLE = """
 			{
 			  "type": "about:blank",
@@ -417,7 +430,7 @@ public class TeachingAssignmentController {
 	@PostMapping("/class-groups/{groupId}/assignments/approve")
 	@Operation(summary = "Approve the assignments of a class group",
 			description = "Moves all DRAFT assignments of the group to APPROVED. Requires the non-cancelled shares "
-					+ "to sum to exactly 100. A group that is already fully approved is returned unchanged.")
+					+ "to sum to exactly 100 and at least one DRAFT assignment.")
 	@ApiResponses({
 			@ApiResponse(responseCode = "200", description = "All assignments of the group after approval",
 					content = @Content(mediaType = "application/json",
@@ -427,11 +440,13 @@ public class TeachingAssignmentController {
 					content = @Content(mediaType = "application/problem+json",
 							schema = @Schema(implementation = ApiErrorResponse.class),
 							examples = @ExampleObject(value = GROUP_NOT_FOUND_EXAMPLE))),
-			@ApiResponse(responseCode = "409", description = "Shares do not sum to 100% or the offering is closed (CONFLICT)",
+			@ApiResponse(responseCode = "409",
+					description = "Shares do not sum to 100%, no DRAFT assignment to approve or the offering is closed (CONFLICT)",
 					content = @Content(mediaType = "application/problem+json",
 							schema = @Schema(implementation = ApiErrorResponse.class),
 							examples = {
 									@ExampleObject(name = "Shares not 100%", value = APPROVAL_SUM_CONFLICT_EXAMPLE),
+									@ExampleObject(name = "Nothing to approve", value = NOTHING_TO_APPROVE_CONFLICT_EXAMPLE),
 									@ExampleObject(name = "Offering closed", value = CLOSED_OFFERING_CONFLICT_EXAMPLE)
 							})),
 			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",

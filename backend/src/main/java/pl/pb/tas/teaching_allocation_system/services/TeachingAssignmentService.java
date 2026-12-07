@@ -107,7 +107,7 @@ public class TeachingAssignmentService {
 
 	/**
 	 * Moves all DRAFT assignments of the group to APPROVED when the shares sum to exactly 100.
-	 * A group that is already fully approved is returned unchanged (200, not an error).
+	 * A group without any DRAFT assignment gives 409 (nothing to approve).
 	 */
 	@Transactional
 	public List<AssignmentItem> approveGroup(long groupId) {
@@ -121,9 +121,14 @@ public class TeachingAssignmentService {
 					"The shares of group " + group.getGroupCode() + " sum to " + sum.stripTrailingZeros().toPlainString()
 							+ "%; approval requires exactly 100%.");
 		}
-		current.stream()
+		List<TeachingAssignment> drafts = current.stream()
 				.filter(a -> a.getStatus() == AssignmentStatus.DRAFT)
-				.forEach(a -> a.setStatus(AssignmentStatus.APPROVED));
+				.toList();
+		if (drafts.isEmpty()) {
+			throw new ApplicationException(ErrorCode.CONFLICT,
+					"Group " + group.getGroupCode() + " has no DRAFT assignments to approve.");
+		}
+		drafts.forEach(a -> a.setStatus(AssignmentStatus.APPROVED));
 		assignmentRepository.flush();
 		return groupItems(groupId);
 	}

@@ -206,12 +206,11 @@ class TeachingAssignmentServiceTest {
 	}
 
 	@Test
-	@DisplayName("Approving a group that is already fully approved returns it unchanged")
+	@DisplayName("Approving a group without any DRAFT assignment gives 409 (nothing to approve)")
 	void approveAlreadyApprovedGroup() {
 		existing(teacher(1L, doctor), "100.00", AssignmentStatus.APPROVED);
-		when(assignmentRepository.findWithDetailsByClassGroupIdOrderByIdAsc(GROUP_ID)).thenReturn(groupAssignments);
 
-		assertThat(service.approveGroup(GROUP_ID)).hasSize(1);
+		assertConflict(() -> service.approveGroup(GROUP_ID), "no DRAFT assignments to approve");
 	}
 
 	@Test
