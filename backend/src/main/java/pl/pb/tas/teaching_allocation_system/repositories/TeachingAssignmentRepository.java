@@ -66,6 +66,23 @@ public interface TeachingAssignmentRepository extends JpaRepository<TeachingAssi
 			@Param("semesterId") Long semesterId,
 			@Param("excluded") AssignmentStatus excluded);
 
+	/** Assignments of a teacher in all semesters of an academic year, without the given status (SF-44). */
+	@Query("""
+			select a from TeachingAssignment a
+			join fetch a.classGroup g
+			join fetch g.classType t
+			join fetch g.offering o
+			join fetch o.course c
+			join fetch o.semester s
+			where a.teacher.id = :teacherId
+				and s.academicYear.id = :academicYearId
+				and a.status <> :excluded
+			order by s.startDate, c.code, t.code, g.groupCode
+			""")
+	List<TeachingAssignment> findByTeacherAndAcademicYear(@Param("teacherId") Long teacherId,
+			@Param("academicYearId") Long academicYearId,
+			@Param("excluded") AssignmentStatus excluded);
+
 	/** Assignment share aggregation row (see sumSharesByOfferingIds). */
 	interface GroupShareRow {
 		Long getGroupId();
