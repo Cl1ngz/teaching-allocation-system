@@ -1,3 +1,5 @@
+[![CI](https://github.com/Cl1ngz/teaching-allocation-system/actions/workflows/ci.yml/badge.svg?branch=dev)](https://github.com/Cl1ngz/teaching-allocation-system/actions/workflows/ci.yml)
+
 # Workflow
 
 ## Git Workflow
@@ -26,6 +28,27 @@ Before merging a Pull Request to `dev`, ensure:
 - Documentation (README, setup and configuration guides) is updated to reflect any changes in behavior, endpoints, or configuration.
 - Any new or modified API error or `ErrorCode` is documented in OpenAPI (`@ApiResponses` / `ApiErrorResponse`) and added to the API Error Catalog in Confluence (verified during PR review).
 - Changes are reviewed and merged into `dev` via Pull Request.# Backend database
+
+# Continuous Integration (CI)
+
+Every pull request and push to `dev` and `main` triggers the GitHub Actions workflow (`.github/workflows/ci.yml`) with two parallel jobs:
+
+- **`backend`** (Ubuntu, JDK 21 Temurin): runs `./mvnw -B verify` in `backend/`, including unit, MVC, and PostgreSQL Testcontainers integration tests (`TeacherRepositoryTest`, `ModelMappingTest`, etc.).
+- **`frontend`** (Ubuntu, Node 22): installs locked dependencies with `npm ci` and builds the app (`vue-tsc -b && vite build`) via `npm run build` in `frontend/`.
+
+### Running CI checks locally
+
+To reproduce the exact CI checks before pushing (Docker must be running so Testcontainers tests are not skipped):
+
+```bash
+# Backend
+cd backend && ./mvnw -B verify
+
+# Frontend
+cd frontend && npm ci && npm run build
+```
+
+# Backend database
 
 The backend requires a PostgreSQL database. Connection parameters are passed through
 environment variables (`SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`,
