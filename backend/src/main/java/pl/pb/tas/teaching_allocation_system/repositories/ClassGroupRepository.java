@@ -6,7 +6,10 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
+import jakarta.persistence.LockModeType;
+
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -66,4 +69,13 @@ public interface ClassGroupRepository extends JpaRepository<ClassGroup, Long> {
 		Long getOfferingId();
 		BigDecimal getHours();
 	}
+
+	/**
+	 * Group locked for writing (SELECT ... FOR UPDATE) until the end of the transaction.
+	 * Every change of the group's assignments takes this lock first, so share sums and
+	 * statuses are checked and changed one transaction at a time (SF-43).
+	 */
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("select g from ClassGroup g where g.id = :id")
+	Optional<ClassGroup> findForUpdateById(@Param("id") Long id);
 }
