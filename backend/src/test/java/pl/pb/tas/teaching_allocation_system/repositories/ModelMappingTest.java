@@ -1,6 +1,7 @@
 package pl.pb.tas.teaching_allocation_system.repositories;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -188,7 +189,8 @@ class ModelMappingTest {
     @DisplayName("Pensum snapshot: effective_hours is computed by the database on insert and update")
     void effectiveHoursIsGenerated() {
         TeacherPensum pensum = pensumRepository.save(
-                new TeacherPensum(kowalski, year, new BigDecimal("120.00"), new BigDecimal("30.00")));
+                new TeacherPensum(kowalski, year, new BigDecimal("120.00"), new BigDecimal("30.00"),
+                        Instant.parse("2026-11-20T10:00:00Z")));
         entityManager.flush();
         assertThat(pensum.getEffectiveHours()).isEqualByComparingTo("90.00");
 

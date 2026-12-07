@@ -31,4 +31,20 @@ public interface EmploymentRepository extends JpaRepository<Employment, Long> {
 				and (e.validTo is null or e.validTo >= :date)
 			""")
 	long countActiveByUnitIdOn(@Param("unitId") Long unitId, @Param("date") LocalDate date);
+
+	/**
+	 * Employments of a teacher whose period overlaps [start, end] (borders included),
+	 * oldest first, with the position loaded in the same query (SF-40).
+	 */
+	@EntityGraph(attributePaths = "position")
+	@Query("""
+			select e from Employment e
+			where e.teacher.id = :teacherId
+				and e.validFrom <= :end
+				and (e.validTo is null or e.validTo >= :start)
+			order by e.validFrom, e.id
+			""")
+	List<Employment> findOverlapping(@Param("teacherId") Long teacherId,
+			@Param("start") LocalDate start,
+			@Param("end") LocalDate end);
 }
