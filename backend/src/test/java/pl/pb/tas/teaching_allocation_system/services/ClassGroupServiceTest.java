@@ -286,6 +286,24 @@ class ClassGroupServiceTest {
 						exception -> assertThat(exception.getErrorCode()).isEqualTo(ErrorCode.NOT_FOUND));
 	}
 
+	@Test
+	@DisplayName("One group is returned with its allocation; a missing one is NOT_FOUND")
+	void getGroupReturnsItOrNotFound() {
+		ClassGroup group = group(11L, 3L, classType(3L, "LAB"), "L1", HOURS_30);
+		when(classGroupRepository.findWithClassTypeById(11L)).thenReturn(Optional.of(group));
+		when(classGroupRepository.findWithClassTypeById(12L)).thenReturn(Optional.empty());
+		when(assignmentRepository.sumSharesByOfferingIds(anyCollection(), any()))
+				.thenReturn(List.of(new TestGroupShare(11L, new BigDecimal("50.00"))));
+
+		ClassGroupListItem found = service.getGroup(11L);
+
+		assertThat(found.groupCode()).isEqualTo("L1");
+		assertThat(found.unallocatedHours()).isEqualByComparingTo("15.00");
+		assertThatThrownBy(() -> service.getGroup(12L))
+				.isInstanceOfSatisfying(ApplicationException.class,
+						exception -> assertThat(exception.getErrorCode()).isEqualTo(ErrorCode.NOT_FOUND));
+	}
+
 	private void givenOpenOffering(long offeringId, long courseId) {
 		when(offeringRepository.findById(offeringId))
 				.thenReturn(Optional.of(offering(offeringId, courseId, OfferingStatus.OPEN)));

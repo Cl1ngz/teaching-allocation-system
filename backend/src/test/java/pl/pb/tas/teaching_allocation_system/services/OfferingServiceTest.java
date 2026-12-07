@@ -198,16 +198,14 @@ class OfferingServiceTest {
 			"PLANNED, CLOSED",
 			"CLOSED, PLANNED"
 	})
-	@DisplayName("Jumping over a step is VALIDATION_ERROR on the status field")
+	@DisplayName("Jumping over a step is CONFLICT")
 	void statusRejectsJumps(OfferingStatus from, OfferingStatus to) {
 		when(offeringRepository.findWithCourseById(3L))
 				.thenReturn(Optional.of(offering(3L, 7L, 5L, from)));
 
 		assertThatThrownBy(() -> service.updateStatus(3L, new UpdateOfferingStatusRequest(to)))
-				.isInstanceOfSatisfying(ApplicationException.class, exception -> {
-					assertThat(exception.getErrorCode()).isEqualTo(ErrorCode.VALIDATION_ERROR);
-					assertThat(exception.getFieldErrors().get(0).field()).isEqualTo("status");
-				});
+				.isInstanceOfSatisfying(ApplicationException.class,
+						exception -> assertThat(exception.getErrorCode()).isEqualTo(ErrorCode.CONFLICT));
 		verify(offeringRepository, never()).saveAndFlush(any());
 	}
 
@@ -222,6 +220,23 @@ class OfferingServiceTest {
 				.isInstanceOfSatisfying(ApplicationException.class,
 						exception -> assertThat(exception.getErrorCode()).isEqualTo(ErrorCode.CONFLICT));
 		assertThatThrownBy(() -> service.updateStatus(4L, new UpdateOfferingStatusRequest(OfferingStatus.OPEN)))
+				.isInstanceOfSatisfying(ApplicationException.class,
+						exception -> assertThat(exception.getErrorCode()).isEqualTo(ErrorCode.NOT_FOUND));
+	}
+
+	@Test
+	@DisplayName("One offering is returned with its cover; a missing one is NOT_FOUND")
+	void getOfferingReturnsItOrNotFound() {
+		when(offeringRepository.findWithCourseById(3L))
+				.thenReturn(Optional.of(offering(3L, 7L, 5L, OfferingStatus.OPEN)));
+		when(offeringRepository.findWithCourseById(4L)).thenReturn(Optional.empty());
+
+		OfferingListItem offering = service.getOffering(3L);
+
+		assertThat(offering.id()).isEqualTo(3L);
+		assertThat(offering.status()).isEqualTo(OfferingStatus.OPEN);
+		assertThat(offering.groupCount()).isZero();
+		assertThatThrownBy(() -> service.getOffering(4L))
 				.isInstanceOfSatisfying(ApplicationException.class,
 						exception -> assertThat(exception.getErrorCode()).isEqualTo(ErrorCode.NOT_FOUND));
 	}

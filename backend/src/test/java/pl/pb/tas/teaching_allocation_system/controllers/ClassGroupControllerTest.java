@@ -111,6 +111,21 @@ class ClassGroupControllerTest {
 	}
 
 	@Test
+	void getsOneGroup() throws Exception {
+		when(classGroupService.getGroup(11L)).thenReturn(group("L1"));
+		when(classGroupService.getGroup(12L))
+				.thenThrow(new ApplicationException(ErrorCode.NOT_FOUND, "Class group 12 does not exist."));
+
+		mockMvc.perform(get("/api/v1/class-groups/11"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.groupCode").value("L1"))
+				.andExpect(jsonPath("$.version").value(0));
+		mockMvc.perform(get("/api/v1/class-groups/12"))
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.code").value("NOT_FOUND"));
+	}
+
+	@Test
 	void updatesGroup() throws Exception {
 		when(classGroupService.updateGroup(eq(11L), any()))
 				.thenReturn(new ClassGroupListItem(11L, 3L, 3L, "LAB", "L1", new BigDecimal("15.00"), 30,

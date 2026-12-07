@@ -261,10 +261,8 @@ class OfferingServiceIntegrationTest {
     void statusRejectsJumpsAndRepeats() {
         assertThatThrownBy(() -> offeringService.updateStatus(offeringId,
                 new UpdateOfferingStatusRequest(OfferingStatus.CLOSED)))
-                .isInstanceOfSatisfying(ApplicationException.class, exception -> {
-                    assertThat(exception.getErrorCode()).isEqualTo(ErrorCode.VALIDATION_ERROR);
-                    assertThat(exception.getFieldErrors().get(0).code()).isEqualTo("StatusTransition");
-                });
+                .isInstanceOfSatisfying(ApplicationException.class,
+                        exception -> assertThat(exception.getErrorCode()).isEqualTo(ErrorCode.CONFLICT));
         assertThatThrownBy(() -> offeringService.updateStatus(offeringId,
                 new UpdateOfferingStatusRequest(OfferingStatus.PLANNED)))
                 .isInstanceOfSatisfying(ApplicationException.class,

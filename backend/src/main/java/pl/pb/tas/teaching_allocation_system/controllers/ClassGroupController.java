@@ -171,6 +171,33 @@ public class ClassGroupController {
 		return classGroupService.getGroups(id);
 	}
 
+	@GetMapping("/class-groups/{id}")
+	@Operation(summary = "Group details",
+			description = "One group with its class type, the summed DRAFT and APPROVED assignment shares "
+					+ "and the unallocated hours, the same data as one item of the offering's group list. "
+					+ "The version is the one to send when editing the group.")
+	@ApiResponses({
+			@ApiResponse(responseCode = "200", description = "The group with its assignment cover",
+					content = @Content(mediaType = "application/json",
+							schema = @Schema(implementation = ClassGroupListItem.class),
+							examples = @ExampleObject(value = GROUP_EXAMPLE))),
+			@ApiResponse(responseCode = "400", description = "Malformed id (MALFORMED_REQUEST)",
+					content = @Content(mediaType = "application/problem+json",
+							schema = @Schema(implementation = ApiErrorResponse.class))),
+			@ApiResponse(responseCode = "404", description = "No group with this id (NOT_FOUND)",
+					content = @Content(mediaType = "application/problem+json",
+							schema = @Schema(implementation = ApiErrorResponse.class))),
+			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
+					content = @Content(mediaType = "application/problem+json",
+							schema = @Schema(implementation = ApiErrorResponse.class))),
+			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
+					content = @Content(mediaType = "application/problem+json",
+							schema = @Schema(implementation = ApiErrorResponse.class)))
+	})
+	public ClassGroupListItem getGroup(@Parameter(description = "Class group id.") @PathVariable long id) {
+		return classGroupService.getGroup(id);
+	}
+
 	@PutMapping("/class-groups/{id}")
 	@Operation(summary = "Edit a group",
 			description = "Changes the hours and the student count. The version must match the group's "

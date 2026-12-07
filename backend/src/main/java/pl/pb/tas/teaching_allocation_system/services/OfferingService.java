@@ -95,6 +95,12 @@ public class OfferingService {
 				.toList();
 	}
 
+	@Transactional(readOnly = true)
+	public OfferingListItem getOffering(long id) {
+		CourseOffering offering = requireOffering(id);
+		return toListItem(offering, coverage(offering.getId()));
+	}
+
 	@Transactional
 	public OfferingListItem updateStatus(long id, UpdateOfferingStatusRequest request) {
 		CourseOffering offering = requireOffering(id);
@@ -105,8 +111,9 @@ public class OfferingService {
 					"Offering " + id + " is already " + current + ".");
 		}
 		if (!ALLOWED_TRANSITIONS.get(current).contains(target)) {
-			throw ApplicationException.invalidField("status", "StatusTransition",
-					"the status can only move one step between PLANNED, OPEN and CLOSED");
+			throw new ApplicationException(ErrorCode.CONFLICT,
+					"Offering " + id + " cannot move from " + current + " to " + target
+							+ "; the status changes one step at a time (PLANNED <-> OPEN <-> CLOSED).");
 		}
 		offering.setStatus(target);
 		offeringRepository.saveAndFlush(offering);

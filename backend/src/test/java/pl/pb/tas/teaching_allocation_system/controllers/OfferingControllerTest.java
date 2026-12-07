@@ -109,18 +109,34 @@ class OfferingControllerTest {
 	}
 
 	@Test
-	void rejectsJumpingOverAStatusStep() throws Exception {
+	void rejectsJumpingOverAStatusStepAsConflict() throws Exception {
 		when(offeringService.updateStatus(eq(3L), any()))
-				.thenThrow(ApplicationException.invalidField("status", "StatusTransition",
-						"the status can only move one step between PLANNED, OPEN and CLOSED"));
+				.thenThrow(new ApplicationException(ErrorCode.CONFLICT,
+						"Offering 3 cannot move from PLANNED to CLOSED; the status changes one step at a time "
+								+ "(PLANNED <-> OPEN <-> CLOSED)."));
 
 		mockMvc.perform(patch("/api/v1/offerings/3")
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("{\"status\": \"CLOSED\"}"))
-				.andExpect(status().isBadRequest())
-				.andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
-				.andExpect(jsonPath("$.errors[0].field").value("status"))
-				.andExpect(jsonPath("$.errors[0].code").value("StatusTransition"));
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.code").value("CONFLICT"));
+	}
+
+	@Test
+	void getsOneOffering() throws Exception {
+		OfferingListItem offering = new OfferingListItem(3L, 1L, 7L, "INF-101", "Algorytmy i struktury danych",
+				OfferingStatus.OPEN, 2, 1, new BigDecimal("30.00"), new BigDecimal("60.00"), 1L);
+		when(offeringService.getOffering(3L)).thenReturn(offering);
+		when(offeringService.getOffering(4L))
+				.thenThrow(new ApplicationException(ErrorCode.NOT_FOUND, "Offering 4 does not exist."));
+
+		mockMvc.perform(get("/api/v1/offerings/3"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.id").value(3))
+				.andExpect(jsonPath("$.groupCount").value(2));
+		mockMvc.perform(get("/api/v1/offerings/4"))
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.code").value("NOT_FOUND"));
 	}
 
 	@Test

@@ -135,6 +135,32 @@ public class OfferingController {
 		return offeringService.getOfferings(semesterId, unitId, status);
 	}
 
+	@GetMapping("/offerings/{id}")
+	@Operation(summary = "Offering details",
+			description = "One offering with the course and its assignment cover, the same data as one "
+					+ "item of the semester list. CANCELLED assignments are ignored.")
+	@ApiResponses({
+			@ApiResponse(responseCode = "200", description = "The offering with its assignment cover",
+					content = @Content(mediaType = "application/json",
+							schema = @Schema(implementation = OfferingListItem.class),
+							examples = @ExampleObject(value = OFFERING_EXAMPLE))),
+			@ApiResponse(responseCode = "400", description = "Malformed id (MALFORMED_REQUEST)",
+					content = @Content(mediaType = "application/problem+json",
+							schema = @Schema(implementation = ApiErrorResponse.class))),
+			@ApiResponse(responseCode = "404", description = "No offering with this id (NOT_FOUND)",
+					content = @Content(mediaType = "application/problem+json",
+							schema = @Schema(implementation = ApiErrorResponse.class))),
+			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
+					content = @Content(mediaType = "application/problem+json",
+							schema = @Schema(implementation = ApiErrorResponse.class))),
+			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
+					content = @Content(mediaType = "application/problem+json",
+							schema = @Schema(implementation = ApiErrorResponse.class)))
+	})
+	public OfferingListItem getOffering(@Parameter(description = "Offering id.") @PathVariable long id) {
+		return offeringService.getOffering(id);
+	}
+
 	@PatchMapping("/offerings/{id}")
 	@Operation(summary = "Change the offering status",
 			description = "Moves the status one step: PLANNED <-> OPEN <-> CLOSED. The same status and "
@@ -144,14 +170,14 @@ public class OfferingController {
 					content = @Content(mediaType = "application/json",
 							schema = @Schema(implementation = OfferingListItem.class),
 							examples = @ExampleObject(value = OFFERING_EXAMPLE))),
-			@ApiResponse(responseCode = "400",
-					description = "Invalid body or the transition is not one step (VALIDATION_ERROR, with errors[])",
+			@ApiResponse(responseCode = "400", description = "Invalid body (VALIDATION_ERROR, with errors[])",
 					content = @Content(mediaType = "application/problem+json",
 							schema = @Schema(implementation = ApiErrorResponse.class))),
 			@ApiResponse(responseCode = "404", description = "No offering with this id (NOT_FOUND)",
 					content = @Content(mediaType = "application/problem+json",
 							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "409", description = "The offering already has this status (CONFLICT)",
+			@ApiResponse(responseCode = "409",
+					description = "The offering already has this status or the change skips a step (CONFLICT)",
 					content = @Content(mediaType = "application/problem+json",
 							schema = @Schema(implementation = ApiErrorResponse.class))),
 			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",

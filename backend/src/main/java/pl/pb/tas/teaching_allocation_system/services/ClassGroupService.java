@@ -112,11 +112,16 @@ public class ClassGroupService {
 				.toList();
 	}
 
+	@Transactional(readOnly = true)
+	public ClassGroupListItem getGroup(long id) {
+		ClassGroup group = requireGroup(id);
+		return toListItem(group,
+				shareSumsByOffering(group.getOffering().getId()).getOrDefault(group.getId(), ZERO_SHARE));
+	}
+
 	@Transactional
 	public ClassGroupListItem updateGroup(long id, UpdateClassGroupRequest request) {
-		ClassGroup group = classGroupRepository.findWithClassTypeById(id)
-				.orElseThrow(() -> new ApplicationException(ErrorCode.NOT_FOUND,
-						"Class group " + id + " does not exist."));
+		ClassGroup group = requireGroup(id);
 		if (!group.getVersion().equals(request.version())) {
 			throw new ApplicationException(ErrorCode.CONFLICT,
 					"The class group was changed by someone else. Reload it and try again.");
@@ -126,6 +131,12 @@ public class ClassGroupService {
 		classGroupRepository.saveAndFlush(group);
 		return toListItem(group,
 				shareSumsByOffering(group.getOffering().getId()).getOrDefault(group.getId(), ZERO_SHARE));
+	}
+
+	private ClassGroup requireGroup(long id) {
+		return classGroupRepository.findWithClassTypeById(id)
+				.orElseThrow(() -> new ApplicationException(ErrorCode.NOT_FOUND,
+						"Class group " + id + " does not exist."));
 	}
 
 	private CourseOffering requireOffering(long offeringId) {
