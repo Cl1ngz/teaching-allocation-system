@@ -21,6 +21,8 @@ import pl.pb.tas.teaching_allocation_system.repositories.OrganizationalUnitRepos
 import pl.pb.tas.teaching_allocation_system.repositories.PositionRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.SemesterRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.TeacherRepository;
+import pl.pb.tas.teaching_allocation_system.repositories.TeacherDutyRepository;
+import pl.pb.tas.teaching_allocation_system.repositories.TeacherPensumRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.TeachingAssignmentRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.PensumRuleRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.EmploymentRepository;
@@ -84,6 +86,13 @@ class OpenApiDocsTest {
 
     @MockitoBean
     private TeachingAssignmentRepository teachingAssignmentRepository;
+
+    // Needed by PensumService (SF-40).
+    @MockitoBean
+    private TeacherDutyRepository teacherDutyRepository;
+
+    @MockitoBean
+    private TeacherPensumRepository teacherPensumRepository;
 
     @Test
     @DisplayName("OpenAPI document is served as JSON and lists the existing endpoints")

@@ -86,4 +86,7 @@ public interface TeacherRepository extends JpaRepository<Teacher, Long> {
 	/** Teacher entities with the degree loaded in the same query. */
 	@EntityGraph(attributePaths = "academicDegree")
 	List<Teacher> findAllByOrderByLastNameAscFirstNameAsc();
+
+	/** Active teachers, e.g. for recalculating the pensum of a whole academic year (SF-40). */
+	List<Teacher> findByActiveTrueOrderByIdAsc();
 }
