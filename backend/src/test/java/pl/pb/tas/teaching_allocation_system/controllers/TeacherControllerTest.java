@@ -10,20 +10,26 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import pl.pb.tas.teaching_allocation_system.exceptions.GlobalExceptionHandler;
 import pl.pb.tas.teaching_allocation_system.exceptions.ApplicationException;
 import pl.pb.tas.teaching_allocation_system.exceptions.ErrorCode;
+import pl.pb.tas.teaching_allocation_system.exceptions.GlobalExceptionHandler;
+import pl.pb.tas.teaching_allocation_system.models.CreateTeacherRequest;
 import pl.pb.tas.teaching_allocation_system.models.PageResponse;
+import pl.pb.tas.teaching_allocation_system.models.TeacherDetail;
 import pl.pb.tas.teaching_allocation_system.models.TeacherListItem;
+import pl.pb.tas.teaching_allocation_system.models.UpdateTeacherRequest;
 import pl.pb.tas.teaching_allocation_system.security.SecurityConfig;
 import pl.pb.tas.teaching_allocation_system.services.TeacherService;
 
-import static org.mockito.Mockito.when;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -39,7 +45,7 @@ class TeacherControllerTest {
 
 	@Test
 	void returnsEmptyPage() throws Exception {
-		when(teacherService.getTeachers(0, null, null))
+		when(teacherService.getTeachers(null, null, null, 0, null, null))
 				.thenReturn(new PageResponse<>(List.of(), 0, 20, 0, 0));
 
 		mockMvc.perform(get("/api/v1/teachers").accept(MediaType.APPLICATION_JSON))
@@ -57,7 +63,7 @@ class TeacherControllerTest {
 		TeacherListItem teacher = new TeacherListItem(
 				7L, "Anna", "Nowak", "anna@example.com",
 				"DR", "doktor", null, null, null, true);
-		when(teacherService.getTeachers(0, null, null))
+		when(teacherService.getTeachers(null, null, null, 0, null, null))
 				.thenReturn(new PageResponse<>(List.of(teacher), 0, 20, 1, 1));
 
 		mockMvc.perform(get("/api/v1/teachers"))
@@ -66,6 +72,18 @@ class TeacherControllerTest {
 				.andExpect(jsonPath("$.content[0].unitName").value((Object) null))
 				.andExpect(jsonPath("$.content[0].positionName").value((Object) null))
 				.andExpect(jsonPath("$.content[0].active").value(true));
+	}
+
+	@Test
+	void passesListFiltersToService() throws Exception {
+		when(teacherService.getTeachers(eq(true), eq(3L), eq("kowal"), eq(0), isNull(), isNull()))
+				.thenReturn(new PageResponse<>(List.of(), 0, 20, 0, 0));
+
+		mockMvc.perform(get("/api/v1/teachers")
+						.param("active", "true")
+						.param("unitId", "3")
+						.param("q", "kowal"))
+				.andExpect(status().isOk());
 	}
 
 	@Test
@@ -80,7 +98,7 @@ class TeacherControllerTest {
 
 	@Test
 	void rejectsUnsupportedSortWithoutExposingInput() throws Exception {
-		when(teacherService.getTeachers(eq(0), isNull(), any(String[].class)))
+		when(teacherService.getTeachers(isNull(), isNull(), isNull(), eq(0), isNull(), any(String[].class)))
 				.thenThrow(new ApplicationException(
 						ErrorCode.VALIDATION_ERROR, "Unsupported sort field: privateColumn."));
 
@@ -101,7 +119,7 @@ class TeacherControllerTest {
 				.andExpect(jsonPath("$.errorId").isNotEmpty())
 				.andExpect(jsonPath("$.timestamp").isNotEmpty());
 
-		mockMvc.perform(post("/api/v1/teachers"))
+		mockMvc.perform(delete("/api/v1/teachers"))
 				.andExpect(status().isMethodNotAllowed())
 				.andExpect(jsonPath("$.code").value("METHOD_NOT_ALLOWED"))
 				.andExpect(jsonPath("$.errorId").isNotEmpty())
@@ -110,7 +128,7 @@ class TeacherControllerTest {
 
 	@Test
 	void mapsDatabaseFailureToServiceUnavailable() throws Exception {
-		when(teacherService.getTeachers(0, null, null))
+		when(teacherService.getTeachers(null, null, null, 0, null, null))
 				.thenThrow(new org.springframework.dao.DataAccessResourceFailureException("down"));
 
 		mockMvc.perform(get("/api/v1/teachers"))
@@ -122,5 +140,120 @@ class TeacherControllerTest {
 				.andExpect(jsonPath("$.timestamp").isNotEmpty())
 				.andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.not(
 						org.hamcrest.Matchers.containsString("down"))));
+	}
+
+	@Test
+	void createsTeacherWithLocationHeader() throws Exception {
+		TeacherDetail created = new TeacherDetail(
+				12L, "Jan", "Kowalski", "jan.kowalski@pb.edu.pl", "USOS-1", true,
+				2L, "DR", "doktor", null, null, null, List.of());
+		when(teacherService.createTeacher(any(CreateTeacherRequest.class))).thenReturn(created);
+
+		mockMvc.perform(post("/api/v1/teachers")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{
+								  "firstName": "Jan",
+								  "lastName": "Kowalski",
+								  "email": "Jan.Kowalski@pb.edu.pl",
+								  "academicDegreeId": 2,
+								  "usosId": "USOS-1"
+								}
+								"""))
+				.andExpect(status().isCreated())
+				.andExpect(header().string("Location", "/api/v1/teachers/12"))
+				.andExpect(jsonPath("$.id").value(12))
+				.andExpect(jsonPath("$.email").value("jan.kowalski@pb.edu.pl"))
+				.andExpect(jsonPath("$.currentUnitId").value((Object) null));
+	}
+
+	@Test
+	void validatesCreateTeacherRequestBody() throws Exception {
+		mockMvc.perform(post("/api/v1/teachers")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{
+								  "firstName": "",
+								  "lastName": "Kowalski",
+								  "email": "not-an-email",
+								  "academicDegreeId": null
+								}
+								"""))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+				.andExpect(jsonPath("$.errors").isArray());
+	}
+
+	@Test
+	void returnsFieldErrorForNonExistentAcademicDegree() throws Exception {
+		when(teacherService.createTeacher(any(CreateTeacherRequest.class)))
+				.thenThrow(ApplicationException.invalidField(
+						"academicDegreeId", "Exists", "academic degree does not exist"));
+
+		mockMvc.perform(post("/api/v1/teachers")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{
+								  "firstName": "Jan",
+								  "lastName": "Kowalski",
+								  "email": "jan@pb.edu.pl",
+								  "academicDegreeId": 999
+								}
+								"""))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+				.andExpect(jsonPath("$.errors[0].field").value("academicDegreeId"));
+	}
+
+	@Test
+	void returnsTeacherDetailsAndNotFound() throws Exception {
+		TeacherDetail detail = new TeacherDetail(
+				7L, "Jan", "Kowalski", "jan@pb.edu.pl", null, true,
+				2L, "DR", "doktor", 3L, "Katedra", "adiunkt", List.of());
+		when(teacherService.getTeacher(7L)).thenReturn(detail);
+		when(teacherService.getTeacher(99L))
+				.thenThrow(new ApplicationException(ErrorCode.NOT_FOUND, "Teacher 99 does not exist."));
+
+		mockMvc.perform(get("/api/v1/teachers/7"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.id").value(7))
+				.andExpect(jsonPath("$.currentUnitId").value(3));
+
+		mockMvc.perform(get("/api/v1/teachers/99"))
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.code").value("NOT_FOUND"));
+	}
+
+	@Test
+	void updatesAndTogglesTeacherActive() throws Exception {
+		TeacherDetail updated = new TeacherDetail(
+				7L, "Jan", "Nowak", "jan.nowak@pb.edu.pl", null, true,
+				3L, "DR_HAB", "doktor habilitowany", null, null, null, List.of());
+		when(teacherService.updateTeacher(eq(7L), any(UpdateTeacherRequest.class))).thenReturn(updated);
+		when(teacherService.setActive(7L, false)).thenReturn(new TeacherDetail(
+				7L, "Jan", "Nowak", "jan.nowak@pb.edu.pl", null, false,
+				3L, "DR_HAB", "doktor habilitowany", null, null, null, List.of()));
+		when(teacherService.setActive(7L, true)).thenReturn(updated);
+
+		mockMvc.perform(put("/api/v1/teachers/7")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{
+								  "firstName": "Jan",
+								  "lastName": "Nowak",
+								  "email": "jan.nowak@pb.edu.pl",
+								  "academicDegreeId": 3
+								}
+								"""))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.lastName").value("Nowak"));
+
+		mockMvc.perform(post("/api/v1/teachers/7/deactivate"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.active").value(false));
+
+		mockMvc.perform(post("/api/v1/teachers/7/activate"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.active").value(true));
 	}
 }
