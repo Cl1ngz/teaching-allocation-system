@@ -109,4 +109,16 @@ class OpenApiDocsTest {
                 .andExpect(jsonPath("$.paths['/api/v1/hello']").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/health']").exists());
     }
+
+    @Test
+    @DisplayName("/health documents the HealthResponse schema (SF-33)")
+    void healthUsesHealthResponseSchema() throws Exception {
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath(
+                        "$.paths['/api/v1/health'].get.responses['200'].content['application/json'].schema['$ref']",
+                        is("#/components/schemas/HealthResponse")))
+                .andExpect(jsonPath("$.components.schemas.HealthResponse.properties.status").exists())
+                .andExpect(jsonPath("$.components.schemas.HealthResponse.properties.timestamp").exists());
+    }
 }

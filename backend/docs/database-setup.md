@@ -1,8 +1,10 @@
-# Konfiguracja bazy danych PostgreSQL (lokalnie, Windows)
+# Konfiguracja bazy danych PostgreSQL (lokalnie: Windows, Linux, macOS)
 
 Instrukcja przygotowania lokalnej bazy danych i połączenia z nią dla backendu Teaching Allocation System.
 
 > Zakres: instalacja PostgreSQL, utworzenie bazy i użytkownika oraz konfiguracja połączenia przez zmienne środowiskowe.
+>
+> **Linux i macOS:** zalecaną drogą jest Docker Compose, czyli baza w kontenerze bez instalowania PostgreSQL w systemie. W katalogu głównym repozytorium skopiuj `.env.example` jako `.env` i uruchom `docker compose up -d db`. Jeśli backend uruchamiasz lokalnie, a w Dockerze działa tylko baza, wartości w `backend/.env` muszą zgadzać się z `POSTGRES_USER`, `POSTGRES_PASSWORD` i `POSTGRES_DB` z głównego `.env`, a w URL jest host `localhost` (sekcje 4 i 5). Jeśli wolisz lokalną instalację PostgreSQL, przy każdym kroku poniżej podano też polecenia dla basha.
 
 ## 1. Wymagania
 
@@ -26,6 +28,21 @@ Get-Service -Name "postgresql*"
 
 Status powinien mieć wartość `Running`. Jeśli polecenie `psql` nie jest rozpoznawane, dodaj do zmiennej `PATH` katalog `C:\Program Files\PostgreSQL\<wersja>\bin` i otwórz nowe okno terminala.
 
+**Linux i macOS.** Zamiast instalatora EDB użyj menedżera pakietów:
+
+```bash
+# Linux (Debian/Ubuntu)
+sudo apt install postgresql postgresql-client
+sudo systemctl status postgresql
+
+# macOS (Homebrew)
+brew install postgresql@15
+brew services start postgresql@15
+brew services list
+```
+
+Po instalacji przez Homebrew komunikat instalatora podaje, jak dodać `psql` do `PATH`.
+
 ## 3. Utworzenie bazy i użytkownika aplikacji
 
 Aplikacja nie łączy się jako `postgres`, tylko jako osobny użytkownik `tas_user` z dostępem do jednej bazy `tas_db` (te same nazwy co w `.env.example` w katalogu głównym).
@@ -37,14 +54,24 @@ Aplikacja nie łączy się jako `postgres`, tylko jako osobny użytkownik `tas_u
 psql -U postgres -f backend/docs/create-database.sql
 ```
 
-Alternatywnie wykonaj polecenia ręcznie w `psql -U postgres`:
+Linux i macOS (bash):
+
+```bash
+# Linux (Debian/Ubuntu): superużytkownik postgres przez sudo
+sudo -u postgres psql < backend/docs/create-database.sql
+
+# macOS (Homebrew): superużytkownikiem jest Twoje konto systemowe
+psql postgres -f backend/docs/create-database.sql
+```
+
+Alternatywnie wykonaj polecenia ręcznie w `psql -U postgres` (Linux: `sudo -u postgres psql`, macOS: `psql postgres`):
 
 ```sql
 CREATE USER tas_user WITH PASSWORD 'tas_password';
 CREATE DATABASE tas_db OWNER tas_user ENCODING 'UTF8' TEMPLATE template0;
 ```
 
-Sprawdzenie logowania nowym użytkownikiem:
+Sprawdzenie logowania nowym użytkownikiem (to samo polecenie działa w bashu):
 
 ```powershell
 psql -U tas_user -h localhost -d tas_db -c "SELECT 1;"
@@ -73,6 +100,13 @@ cd backend
 Copy-Item .env.example .env
 ```
 
+Linux i macOS (bash):
+
+```bash
+cd backend
+cp .env.example .env
+```
+
 Zawartość `backend/.env`:
 
 ```
@@ -81,13 +115,20 @@ SPRING_DATASOURCE_USERNAME=tas_user
 SPRING_DATASOURCE_PASSWORD=tas_password
 ```
 
-Plik `.env` jest w `.gitignore` i **nie może trafić do repozytorium**. Backend wczytuje go automatycznie (`spring.config.import`)`.
+Plik `.env` jest w `.gitignore` i **nie może trafić do repozytorium**. Backend wczytuje go automatycznie (`spring.config.import`).
 
 ### Opcja B: zmienne w sesji PowerShell
 
 ```powershell
 $env:SPRING_DATASOURCE_USERNAME = "tas_user"
 $env:SPRING_DATASOURCE_PASSWORD = "tas_password"
+```
+
+Linux i macOS (bash):
+
+```bash
+export SPRING_DATASOURCE_USERNAME=tas_user
+export SPRING_DATASOURCE_PASSWORD=tas_password
 ```
 
 Zmienne obowiązują tylko w bieżącym oknie terminala. Zmienne systemowe mają pierwszeństwo nad wartościami z pliku `.env`.
@@ -101,6 +142,13 @@ W IntelliJ IDEA: *Run → Edit Configurations → Environment variables* i wpisz
 ```powershell
 cd backend
 .\mvnw.cmd spring-boot:run
+```
+
+Linux i macOS (bash):
+
+```bash
+cd backend
+./mvnw spring-boot:run
 ```
 
 Połączenie działa poprawnie, jeśli:
@@ -122,11 +170,11 @@ Gdy baza przestanie odpowiadać po starcie aplikacji, status zmieni się na `DOW
 
 ## 7. Docker Compose a lokalny PostgreSQL
 
-`compose.yaml` publikuje bazę z kontenera na porcie `5432` hosta. Jeśli lokalna usługa PostgreSQL też nasłuchuje na `5432`, `docker compose up` zgłosi konflikt portów. Przed uruchomieniem Dockera zatrzymaj lokalną usługę (`Stop-Service postgresql*` w PowerShellu uruchomionym jako administrator) albo użyj jednego ze środowisk naraz.
+`compose.yaml` publikuje bazę z kontenera na porcie `5432` hosta. Jeśli lokalna usługa PostgreSQL też nasłuchuje na `5432`, `docker compose up` zgłosi konflikt portów. Przed uruchomieniem Dockera zatrzymaj lokalną usługę (`Stop-Service postgresql*` w PowerShellu uruchomionym jako administrator) albo użyj jednego ze środowisk naraz. Na Linuksie zatrzymasz lokalną usługę poleceniem `sudo systemctl stop postgresql`, a na macOS `brew services stop postgresql@15`.
 
 ## 8. Testy automatyczne
 
-Test `contextLoads` korzysta z profilu `test`, w którym konfiguracja bazy i migracje Flyway są wyłączone, więc `.\mvnw.cmd test` nie wymaga uruchomionego PostgreSQL. Testy integracyjne z bazą są przedmiotem zadania SF-12.
+Test `contextLoads` korzysta z profilu `test`, w którym konfiguracja bazy i migracje Flyway są wyłączone, więc `.\mvnw.cmd test` (w bashu `./mvnw test`) nie wymaga uruchomionego PostgreSQL. Testy integracyjne z bazą są przedmiotem zadania SF-12.
 
 Testy repozytoriów (np. `TeacherRepositoryTest`) działają na prawdziwym PostgreSQL: Testcontainers uruchamia na czas testów pustą bazę w kontenerze, Flyway wykonuje na niej migracje, a Hibernate sprawdza zgodność encji ze schematem. Wymagają działającego Docker Desktop; bez Dockera są pomijane, a pozostałe testy działają dalej.
 
@@ -145,6 +193,8 @@ Testy repozytoriów (np. `TeacherRepositoryTest`) działają na prawdziwym Postg
 | `docker compose up`: port 5432 zajęty | Lokalny PostgreSQL działa na tym samym porcie | Zobacz sekcję 7 |
 | `psql` nie jest rozpoznawane | Brak w `PATH` | Dodaj `C:\Program Files\PostgreSQL\<wersja>\bin` do `PATH` |
 
+Na Linuksie i macOS zamiast `Get-Service postgresql*` użyj `systemctl status postgresql` (Linux) lub `brew services list` (macOS). Gdy `psql` nie jest rozpoznawane, na Linuksie doinstaluj pakiet `postgresql-client`, a na macOS dodaj do `PATH` ścieżkę z komunikatu Homebrew.
+
 ## 10. Migracje schematu (Flyway)
 
 Tabele tworzy Flyway przy starcie backendu z plików w `src/main/resources/db/migration`. Wykonane migracje zapisuje w tabeli `flyway_schema_history`, więc przy kolejnym starcie uruchamia tylko nowe. Pliki odpowiadają obszarom modelu danych z Confluence: `V1`–`V2` struktura i kadra (SF-14), `V3`–`V9` pozostałe obszary (SF-15).
@@ -157,7 +207,7 @@ Gdy lokalna baza jest w złym stanie (np. po zmianie niescalonej migracji): `doc
 
 Słowniki (stopnie, stanowiska, formy zajęć) ładują się zawsze. Dane przykładowe, czyli 7 jednostek, 15 fikcyjnych nauczycieli i ich zatrudnienia, ładują się tylko z profilem `dev`. Plik `src/main/resources/db/dev-data/R__dev_sample_data.sql` opisuje w komentarzu, które rekordy są przypadkami brzegowymi. Każdy rekord przykładowy ma `usos_id` zaczynające się od `DEV-`.
 
-**Włączenie.** W Dockerze w pliku `.env` ustaw `SPRING_PROFILES_ACTIVE=dev`. Jeśli masz starszy `.env`, dopisz tę linię z `.env.example`. Lokalnie: `.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=dev"` albo w IntelliJ w konfiguracji uruchomienia *Active profiles: dev*. Bez profilu baza ma tylko słowniki.
+**Włączenie.** W Dockerze w pliku `.env` ustaw `SPRING_PROFILES_ACTIVE=dev`. Jeśli masz starszy `.env`, dopisz tę linię z `.env.example`. Lokalnie: `.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=dev"` albo w IntelliJ w konfiguracji uruchomienia *Active profiles: dev*. W bashu: `./mvnw spring-boot:run -Dspring-boot.run.profiles=dev`. Bez profilu baza ma tylko słowniki.
 
 **Odświeżenie.** Zmiana pliku `R__dev_sample_data.sql` powoduje, że przy następnym starcie z `dev` Flyway uruchomi go ponownie i doda brakujące rekordy, bez duplikatów. Żeby przywrócić dane do stanu początkowego, usuń je (niżej) i uruchom backend z `dev`.
 
@@ -167,4 +217,4 @@ Słowniki (stopnie, stanowiska, formy zajęć) ładują się zawsze. Dane przyk�
 Get-Content backend/docs/dev-sample-data-cleanup.sql | docker exec -i tas-db psql -U tas_user -d tas_db
 ```
 
-Lokalnie: `psql -U tas_user -h localhost -d tas_db -f backend/docs/dev-sample-data-cleanup.sql`. Pełny reset bazy: `docker compose down -v`.
+W bashu: `docker exec -i tas-db psql -U tas_user -d tas_db < backend/docs/dev-sample-data-cleanup.sql`. Lokalnie: `psql -U tas_user -h localhost -d tas_db -f backend/docs/dev-sample-data-cleanup.sql`. Pełny reset bazy: `docker compose down -v`.
