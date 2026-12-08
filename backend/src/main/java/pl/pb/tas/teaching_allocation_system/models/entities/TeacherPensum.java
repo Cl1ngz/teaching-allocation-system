@@ -51,11 +51,13 @@ public class TeacherPensum extends BaseEntity {
 	@Column(name = "calculated_at", nullable = false)
 	private Instant calculatedAt;
 
-	public TeacherPensum(Teacher teacher, AcademicYear academicYear, BigDecimal baseHours, BigDecimal reductionHours) {
+	/** calculatedAt comes from the caller (the Clock bean), so tests can control the time. */
+	public TeacherPensum(Teacher teacher, AcademicYear academicYear, BigDecimal baseHours, BigDecimal reductionHours,
+			Instant calculatedAt) {
 		this.teacher = teacher;
 		this.academicYear = academicYear;
 		this.baseHours = baseHours;
 		this.reductionHours = reductionHours;
-		this.calculatedAt = Instant.now();
+		this.calculatedAt = calculatedAt;
 	}
 }

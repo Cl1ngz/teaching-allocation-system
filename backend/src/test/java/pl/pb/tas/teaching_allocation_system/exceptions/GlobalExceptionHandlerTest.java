@@ -100,6 +100,17 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    @DisplayName("ApplicationException.invalidField() produces a single-value error list")
+    void customValidationErrorListsField() throws Exception {
+        mockMvc.perform(post("/trigger/custom-validation-error"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.length()", is(1)))
+                .andExpect(jsonPath("$.errors[0].field", is("page")))
+                .andExpect(jsonPath("$.errors[0].code", is("Prime")))
+                .andExpect(jsonPath("$.errors[0].message", is("is not a prime number.")));
+    }
+
+    @Test
     @DisplayName("Database unavailable returns SERVICE_UNAVAILABLE (503) without connection details")
     void databaseUnavailable() throws Exception {
         mockMvc.perform(get("/trigger/db-down"))
@@ -180,6 +191,11 @@ class GlobalExceptionHandlerTest {
         @GetMapping("/trigger/app-error")
         void appError() {
             throw new ApplicationException(ErrorCode.CONFLICT, "Subject already exists.");
+        }
+
+        @PostMapping("/trigger/custom-validation-error")
+        void customValidationError() {
+            throw ApplicationException.invalidField("page", "Prime", "is not a prime number.");
         }
 
         @GetMapping("/trigger/error-code/{code}")

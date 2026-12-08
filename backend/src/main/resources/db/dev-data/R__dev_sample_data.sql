@@ -100,3 +100,63 @@ WHERE NOT EXISTS (
       AND e.position_id = p.id
       AND e.valid_from = v.valid_from
 );
+
+-- Planning sample data: one academic year with a winter semester and
+-- two courses, both offered; the first one already has groups. Same
+-- conventions: idempotent inserts keyed by DEV- prefixed natural keys, so a
+-- re-run never duplicates data. The offerings stay PLANNED, so more groups
+-- can still be added through the API in local development.
+
+INSERT INTO academic_years (label, start_date, end_date)
+VALUES ('2026/2027', DATE '2026-10-01', DATE '2027-09-30')
+ON CONFLICT (label) DO NOTHING;
+
+INSERT INTO semesters (academic_year_id, term, start_date, end_date)
+SELECT y.id, 'WINTER', DATE '2026-10-01', DATE '2027-02-14'
+FROM academic_years y
+WHERE y.label = '2026/2027'
+ON CONFLICT (academic_year_id, term) DO NOTHING;
+
+INSERT INTO courses (unit_id, code, name, ects, usos_id)
+SELECT u.id, v.code, v.name, v.ects, v.usos_id
+FROM (VALUES
+    ('DEV-K11', 'DEV-BD',   'Bazy danych',                  6.0::numeric(4,1), 'DEV-C1'),
+    ('DEV-K11', 'DEV-ALGO', 'Algorytmy i struktury danych', 5.0,               'DEV-C2')
+) AS v (unit_usos_id, code, name, ects, usos_id)
+JOIN organizational_units u ON u.usos_id = v.unit_usos_id
+ON CONFLICT (usos_id) DO NOTHING;
+
+INSERT INTO course_class_hours (course_id, class_type_id, hours)
+SELECT c.id, t.id, v.hours
+FROM (VALUES
+    ('DEV-C1', 'LECTURE',  15.00::numeric(6,2)),
+    ('DEV-C1', 'LAB',      30.00),
+    ('DEV-C2', 'LECTURE',  30.00),
+    ('DEV-C2', 'TUTORIAL', 30.00)
+) AS v (course_usos_id, type_code, hours)
+JOIN courses c ON c.usos_id = v.course_usos_id
+JOIN class_types t ON t.code = v.type_code
+ON CONFLICT (course_id, class_type_id) DO NOTHING;
+
+INSERT INTO course_offerings (course_id, semester_id)
+SELECT c.id, s.id
+FROM courses c
+JOIN academic_years y ON y.label = '2026/2027'
+JOIN semesters s ON s.academic_year_id = y.id AND s.term = 'WINTER'
+WHERE c.usos_id IN ('DEV-C1', 'DEV-C2')
+ON CONFLICT (course_id, semester_id) DO NOTHING;
+
+INSERT INTO class_groups (offering_id, class_type_id, group_code, hours, student_count)
+SELECT o.id, t.id, v.group_code, v.hours, v.student_count
+FROM (VALUES
+    ('DEV-C1', 'LAB',      'L1', 30.00::numeric(6,2), 20::int),
+    ('DEV-C1', 'LAB',      'L2', 30.00,               20),
+    ('DEV-C1', 'LECTURE',  'W1', 15.00,               NULL::int),
+    ('DEV-C2', 'TUTORIAL', 'T1', 30.00,               25)
+) AS v (course_usos_id, type_code, group_code, hours, student_count)
+JOIN courses c ON c.usos_id = v.course_usos_id
+JOIN class_types t ON t.code = v.type_code
+JOIN academic_years y ON y.label = '2026/2027'
+JOIN semesters s ON s.academic_year_id = y.id AND s.term = 'WINTER'
+JOIN course_offerings o ON o.course_id = c.id AND o.semester_id = s.id
+ON CONFLICT (offering_id, class_type_id, group_code) DO NOTHING;

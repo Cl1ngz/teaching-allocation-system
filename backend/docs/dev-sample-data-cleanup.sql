@@ -1,4 +1,4 @@
--- Removes the SF-16 sample data (usos_id starting with "DEV-") and lets the
+-- Removes the sample data of SF-16 and SF-42 (usos_id starting with "DEV-") and lets the
 -- "dev" profile load it again on the next start. Dictionaries and the schema stay.
 -- Run against the development database only, e.g.:
 --   Get-Content backend/docs/dev-sample-data-cleanup.sql | docker exec -i tas-db psql -U tas_user -d tas_db   (PowerShell)
@@ -9,6 +9,18 @@
 -- database instead (docker compose down -v).
 
 BEGIN;
+
+-- Planning sample data (SF-42): groups, offerings and planned hours of the
+-- sample courses go first, because the courses point to sample units.
+DELETE FROM class_groups
+WHERE offering_id IN (SELECT o.id FROM course_offerings o
+                      JOIN courses c ON c.id = o.course_id
+                      WHERE c.usos_id LIKE 'DEV-%');
+DELETE FROM course_offerings
+WHERE course_id IN (SELECT id FROM courses WHERE usos_id LIKE 'DEV-%');
+DELETE FROM course_class_hours
+WHERE course_id IN (SELECT id FROM courses WHERE usos_id LIKE 'DEV-%');
+DELETE FROM courses WHERE usos_id LIKE 'DEV-%';
 
 DELETE FROM employments
 WHERE teacher_id IN (SELECT id FROM teachers WHERE usos_id LIKE 'DEV-%')
