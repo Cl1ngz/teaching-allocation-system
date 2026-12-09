@@ -16,7 +16,9 @@ import org.springframework.test.web.servlet.MockMvc;
 import pl.pb.tas.teaching_allocation_system.exceptions.GlobalExceptionHandler;
 import pl.pb.tas.teaching_allocation_system.models.AcademicDegreeResponse;
 import pl.pb.tas.teaching_allocation_system.models.ClassTypeResponse;
+import pl.pb.tas.teaching_allocation_system.models.DutyTypeResponse;
 import pl.pb.tas.teaching_allocation_system.models.PositionResponse;
+import pl.pb.tas.teaching_allocation_system.models.enums.DutyCategory;
 import pl.pb.tas.teaching_allocation_system.security.SecurityConfig;
 import pl.pb.tas.teaching_allocation_system.services.DictionaryService;
 
@@ -32,8 +34,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Import({ SecurityConfig.class, GlobalExceptionHandler.class })
 class DictionaryControllerTest {
 
-    private static final List<String> PATHS =
-            List.of("/api/v1/academic-degrees", "/api/v1/positions", "/api/v1/class-types");
+    private static final List<String> PATHS = List.of(
+            "/api/v1/academic-degrees", "/api/v1/positions", "/api/v1/class-types", "/api/v1/duty-types");
 
     @Autowired
     private MockMvc mockMvc;
@@ -86,6 +88,20 @@ class DictionaryControllerTest {
                 .andExpect(jsonPath("$[0].code").value("LECTURE"))
                 .andExpect(jsonPath("$[0].name").value("wykład"))
                 .andExpect(jsonPath("$[0].hourWeight").value(1.0));
+    }
+
+    @Test
+    @DisplayName("GET /duty-types returns category and defaultReductionHours")
+    void returnsDutyTypes() throws Exception {
+        when(dictionaryService.getDutyTypes()).thenReturn(List.of(
+                new DutyTypeResponse(1L, "DEAN", "dziekan", DutyCategory.ADMINISTRATIVE, new BigDecimal("120.00"))));
+
+        mockMvc.perform(get("/api/v1/duty-types").accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(1))
+                .andExpect(jsonPath("$[0].code").value("DEAN"))
+                .andExpect(jsonPath("$[0].category").value("ADMINISTRATIVE"))
+                .andExpect(jsonPath("$[0].defaultReductionHours").value(120.0));
     }
 
     @Test

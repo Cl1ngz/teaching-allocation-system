@@ -15,12 +15,16 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import pl.pb.tas.teaching_allocation_system.models.AcademicDegreeResponse;
 import pl.pb.tas.teaching_allocation_system.models.ClassTypeResponse;
+import pl.pb.tas.teaching_allocation_system.models.DutyTypeResponse;
 import pl.pb.tas.teaching_allocation_system.models.PositionResponse;
 import pl.pb.tas.teaching_allocation_system.models.entities.AcademicDegree;
 import pl.pb.tas.teaching_allocation_system.models.entities.ClassType;
+import pl.pb.tas.teaching_allocation_system.models.entities.DutyType;
 import pl.pb.tas.teaching_allocation_system.models.entities.Position;
+import pl.pb.tas.teaching_allocation_system.models.enums.DutyCategory;
 import pl.pb.tas.teaching_allocation_system.repositories.AcademicDegreeRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.ClassTypeRepository;
+import pl.pb.tas.teaching_allocation_system.repositories.DutyTypeRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.PositionRepository;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -40,6 +44,9 @@ class DictionaryServiceTest {
 
     @Mock
     private ClassTypeRepository classTypeRepository;
+
+    @Mock
+    private DutyTypeRepository dutyTypeRepository;
 
     @InjectMocks
     private DictionaryService service;
@@ -89,6 +96,22 @@ class DictionaryServiceTest {
         assertThat(result).containsExactly(new ClassTypeResponse(1L, "LECTURE", "wykład", new BigDecimal("1.00")));
         ArgumentCaptor<Sort> sort = ArgumentCaptor.forClass(Sort.class);
         verify(classTypeRepository).findAll(sort.capture());
+        assertThat(sort.getValue()).isEqualTo(Sort.by(Sort.Order.asc("id")));
+    }
+
+    @Test
+    @DisplayName("Duty types are mapped to DTOs and requested sorted by id")
+    void dutyTypesAreMappedAndSortedById() {
+        DutyType dean = new DutyType("DEAN", "dziekan", DutyCategory.ADMINISTRATIVE, new BigDecimal("120.00"));
+        ReflectionTestUtils.setField(dean, "id", 1L);
+        when(dutyTypeRepository.findAll(any(Sort.class))).thenReturn(List.of(dean));
+
+        List<DutyTypeResponse> result = service.getDutyTypes();
+
+        assertThat(result).containsExactly(new DutyTypeResponse(
+                1L, "DEAN", "dziekan", DutyCategory.ADMINISTRATIVE, new BigDecimal("120.00")));
+        ArgumentCaptor<Sort> sort = ArgumentCaptor.forClass(Sort.class);
+        verify(dutyTypeRepository).findAll(sort.capture());
         assertThat(sort.getValue()).isEqualTo(Sort.by(Sort.Order.asc("id")));
     }
 }
