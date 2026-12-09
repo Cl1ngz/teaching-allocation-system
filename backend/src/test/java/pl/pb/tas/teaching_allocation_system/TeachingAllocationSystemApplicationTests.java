@@ -12,6 +12,7 @@ import pl.pb.tas.teaching_allocation_system.repositories.ClassTypeRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.CourseClassHoursRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.CourseOfferingRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.CourseRepository;
+import pl.pb.tas.teaching_allocation_system.repositories.DutyTypeRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.OrganizationalUnitRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.PositionRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.SemesterRepository;
@@ -45,6 +46,9 @@ class TeachingAllocationSystemApplicationTests {
 
 	@MockitoBean
 	private ClassTypeRepository classTypeRepository;
+
+	@MockitoBean
+	private DutyTypeRepository dutyTypeRepository;
 
 	@MockitoBean
 	private AcademicYearRepository academicYearRepository;
