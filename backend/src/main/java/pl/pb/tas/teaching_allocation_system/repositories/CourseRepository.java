@@ -32,9 +32,12 @@ public interface CourseRepository extends JpaRepository<Course, Long> {
 			from Course c
 				join c.unit u
 			where (:unitId is null or u.id = :unitId)
+				and (:studyProgramId is null or exists (
+					select cp.id.courseId from CourseProgram cp
+					where cp.id.courseId = c.id and cp.id.studyProgramId = :studyProgramId))
 				and (:active is null or c.active = :active)
 				and (:q is null or lower(c.code) like :q or lower(c.name) like :q or lower(c.nameEn) like :q)
 			""")
-	Page<CourseListItem> findListItems(@Param("unitId") Long unitId, @Param("active") Boolean active,
-			@Param("q") String q, Pageable pageable);
+	Page<CourseListItem> findListItems(@Param("unitId") Long unitId, @Param("studyProgramId") Long studyProgramId,
+			@Param("active") Boolean active, @Param("q") String q, Pageable pageable);
 }
