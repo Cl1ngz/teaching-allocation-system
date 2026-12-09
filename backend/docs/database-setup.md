@@ -197,7 +197,7 @@ Na Linuksie i macOS zamiast `Get-Service postgresql*` użyj `systemctl status po
 
 ## 10. Migracje schematu (Flyway)
 
-Tabele tworzy Flyway przy starcie backendu z plików w `src/main/resources/db/migration`. Wykonane migracje zapisuje w tabeli `flyway_schema_history`, więc przy kolejnym starcie uruchamia tylko nowe. Pliki odpowiadają obszarom modelu danych z Confluence: `V1`–`V2` struktura i kadra (SF-14), `V3`–`V9` pozostałe obszary (SF-15).
+Tabele tworzy Flyway przy starcie backendu z plików w `src/main/resources/db/migration`. Wykonane migracje zapisuje w tabeli `flyway_schema_history`, więc przy kolejnym starcie uruchamia tylko nowe. Pliki odpowiadają obszarom modelu danych z Confluence: `V1`–`V2` struktura i kadra (SF-14), `V3`–`V9` pozostałe obszary.
 
 Nowa migracja to kolejny plik `V<numer>__<opis>.sql`, np. `V10__add_course_language.sql`. Migracji scalonej do `dev` nie edytujemy: Flyway porówna sumę kontrolną i aplikacja nie wystartuje. Zmiany robimy następną migracją.
 
@@ -205,9 +205,24 @@ Gdy lokalna baza jest w złym stanie (np. po zmianie niescalonej migracji): `doc
 
 ## 11. Dane przykładowe (profil `dev`)
 
-Słowniki (stopnie, stanowiska, formy zajęć) ładują się zawsze. Dane przykładowe, czyli 7 jednostek, 15 fikcyjnych nauczycieli i ich zatrudnienia, ładują się tylko z profilem `dev`. Plik `src/main/resources/db/dev-data/R__dev_sample_data.sql` opisuje w komentarzu, które rekordy są przypadkami brzegowymi. Każdy rekord przykładowy ma `usos_id` zaczynające się od `DEV-`.
+Słowniki (stopnie, stanowiska, formy zajęć, reguły pensum) ładują się zawsze. Dane przykładowe ładują się wyłącznie z profilem `dev` i obejmują:
+
+- 7 jednostek organizacyjnych, 15 fikcyjnych nauczycieli i ich zatrudnienia (SF-16),
+- rok akademicki `2026/2027` z semestrami zimowym i letnim,
+- 10 przedmiotów w różnych jednostkach (w tym 3 wymagające stopnia `DR`), ich godziny dla form zajęć, oferty w obu semestrach, 43 grupy zajęciowe oraz przydziały (`DRAFT` i `APPROVED`, w tym grupę dzieloną 50/50 i 3 grupy bez przydziału),
+- typy obowiązków (`DEV-*`) oraz obniżkę pensum (`teacher_duties` dla `DEV-T01`).
+
+Plik `src/main/resources/db/dev-data/R__dev_sample_data.sql` opisuje w komentarzu wszystkie przypadki brzegowe. Każdy rekord przykładowy z `usos_id` używa prefiksu `DEV-` (typy obowiązków używają prefiksu `DEV-` w `code`).
 
 **Włączenie.** W Dockerze w pliku `.env` ustaw `SPRING_PROFILES_ACTIVE=dev`. Jeśli masz starszy `.env`, dopisz tę linię z `.env.example`. Lokalnie: `.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=dev"` albo w IntelliJ w konfiguracji uruchomienia *Active profiles: dev*. W bashu: `./mvnw spring-boot:run -Dspring-boot.run.profiles=dev`. Bez profilu baza ma tylko słowniki.
+
+**Przeliczenie pensum po załadowaniu (SF-40).** Dane przykładowe nie zapisują snapshotów w `teacher_pensums` — po załadowaniu danych wywołaj przeliczenie pensum dla roku `2026/2027` (najpierw sprawdź `id` roku przez `GET /api/v1/academic-years`; na świeżej bazie to `1`):
+
+```bash
+curl -X POST http://localhost:8080/api/v1/academic-years/1/pensums/recalculate
+```
+
+W PowerShellu: `Invoke-RestMethod -Method Post http://localhost:8080/api/v1/academic-years/1/pensums/recalculate`. Po przeliczeniu lista obciążeń (`GET /api/v1/academic-years/1/workloads`) zawiera nauczycieli w każdym statusie: `UNDER`, `MET` oraz `OVER`.
 
 **Odświeżenie.** Zmiana pliku `R__dev_sample_data.sql` powoduje, że przy następnym starcie z `dev` Flyway uruchomi go ponownie i doda brakujące rekordy, bez duplikatów. Żeby przywrócić dane do stanu początkowego, usuń je (niżej) i uruchom backend z `dev`.
 
