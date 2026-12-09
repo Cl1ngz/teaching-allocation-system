@@ -3,6 +3,7 @@ package pl.pb.tas.teaching_allocation_system.repositories;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -18,6 +19,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
+import pl.pb.tas.teaching_allocation_system.models.StudyProgramCourseItem;
 import pl.pb.tas.teaching_allocation_system.models.entities.AcademicDegree;
 import pl.pb.tas.teaching_allocation_system.models.entities.AcademicYear;
 import pl.pb.tas.teaching_allocation_system.models.entities.AppUser;
@@ -170,6 +172,39 @@ class ModelMappingTest {
         assertThat(inProgram.getSemesterNo()).isEqualTo((short) 4);
         assertThat(inProgram.isMandatory()).isTrue();
         assertThat(inProgram.getStudyProgram().getCode()).isEqualTo("TEST-INF");
+    }
+
+    @Test
+    @DisplayName("Replacing the course plan bumps the study program version compare-and-set")
+    void studyProgramVersionIsBumpedByPlanReplace() {
+        StudyProgram informatics = programRepository.save(
+                new StudyProgram(faculty, "TEST-INF", "Informatyka", StudyLevel.BACHELOR));
+        Course loadedCourse = courseRepository.findById(course.getId()).orElseThrow();
+        courseProgramRepository.save(new CourseProgram(loadedCourse, informatics, (short) 4, true));
+        flushAndClear();
+
+        long versionBefore = informatics.getVersion();
+
+        // The bump is compare-and-set: it only moves the version when the
+        // version the client read still matches the database.
+        assertThat(programRepository.incrementVersion(informatics.getId(), versionBefore + 1)).isZero();
+        assertThat(programRepository.incrementVersion(informatics.getId(), versionBefore)).isEqualTo(1);
+        // The bulk update bypasses the persistence context, so clear it before re-reading.
+        entityManager.clear();
+        assertThat(programRepository.findById(informatics.getId()).orElseThrow().getVersion())
+                .isEqualTo(versionBefore + 1);
+
+        // Full replace: old rows removed, new row visible through the projection.
+        courseProgramRepository.deleteByStudyProgramId(informatics.getId());
+        courseProgramRepository.save(new CourseProgram(loadedCourse, informatics, (short) 2, false));
+        flushAndClear();
+
+        List<StudyProgramCourseItem> plan = courseProgramRepository
+                .findCourseItemsByStudyProgramId(informatics.getId());
+        assertThat(plan).hasSize(1);
+        assertThat(plan.getFirst().courseId()).isEqualTo(loadedCourse.getId());
+        assertThat(plan.getFirst().semesterNo()).isEqualTo((short) 2);
+        assertThat(plan.getFirst().mandatory()).isFalse();
     }
 
     @Test
