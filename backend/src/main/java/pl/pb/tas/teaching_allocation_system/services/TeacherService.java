@@ -22,6 +22,7 @@ import pl.pb.tas.teaching_allocation_system.models.PageResponse;
 import pl.pb.tas.teaching_allocation_system.models.TeacherDetail;
 import pl.pb.tas.teaching_allocation_system.models.TeacherEmploymentItem;
 import pl.pb.tas.teaching_allocation_system.models.TeacherListItem;
+import pl.pb.tas.teaching_allocation_system.models.TeacherSpecializationItem;
 import pl.pb.tas.teaching_allocation_system.models.TeacherSummary;
 import pl.pb.tas.teaching_allocation_system.models.UpdateTeacherRequest;
 import pl.pb.tas.teaching_allocation_system.models.entities.AcademicDegree;
@@ -31,6 +32,7 @@ import pl.pb.tas.teaching_allocation_system.models.enums.EmploymentType;
 import pl.pb.tas.teaching_allocation_system.repositories.AcademicDegreeRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.EmploymentRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.TeacherRepository;
+import pl.pb.tas.teaching_allocation_system.repositories.TeacherSpecializationRepository;
 
 @Service
 public class TeacherService {
@@ -53,16 +55,19 @@ public class TeacherService {
 	private final TeacherRepository teacherRepository;
 	private final AcademicDegreeRepository degreeRepository;
 	private final EmploymentRepository employmentRepository;
+	private final TeacherSpecializationRepository teacherSpecializationRepository;
 	private final Clock clock;
 
 	@Autowired
 	public TeacherService(TeacherRepository teacherRepository,
 			AcademicDegreeRepository degreeRepository,
 			EmploymentRepository employmentRepository,
+			TeacherSpecializationRepository teacherSpecializationRepository,
 			Clock clock) {
 		this.teacherRepository = teacherRepository;
 		this.degreeRepository = degreeRepository;
 		this.employmentRepository = employmentRepository;
+		this.teacherSpecializationRepository = teacherSpecializationRepository;
 		this.clock = clock;
 	}
 
@@ -122,7 +127,7 @@ public class TeacherService {
 		teacher.setActive(true);
 
 		Teacher saved = teacherRepository.save(teacher);
-		return toDetail(saved, List.of());
+		return toDetail(saved, List.of(), List.of());
 	}
 
 	@Transactional
@@ -157,10 +162,15 @@ public class TeacherService {
 
 	private TeacherDetail toDetail(Teacher teacher) {
 		List<Employment> employments = employmentRepository.findByTeacherIdOrderByValidFromDesc(teacher.getId());
-		return toDetail(teacher, employments);
+		List<TeacherSpecializationItem> specializations = teacherSpecializationRepository
+				.findWithSpecializationByTeacherIdOrderBySpecializationNameAsc(teacher.getId()).stream()
+				.map(SpecializationService::toTeacherItem)
+				.toList();
+		return toDetail(teacher, employments, specializations);
 	}
 
-	private TeacherDetail toDetail(Teacher teacher, List<Employment> employments) {
+	private TeacherDetail toDetail(Teacher teacher, List<Employment> employments,
+			List<TeacherSpecializationItem> specializations) {
 		LocalDate today = LocalDate.now(clock);
 		Employment currentPrimary = employments.stream()
 				.filter(e -> e.getEmploymentType() == EmploymentType.PRIMARY && e.isActiveOn(today))
@@ -197,7 +207,8 @@ public class TeacherService {
 				currentPrimary == null ? null : currentPrimary.getUnit().getId(),
 				currentPrimary == null ? null : currentPrimary.getUnit().getName(),
 				currentPrimary == null ? null : currentPrimary.getPosition().getName(),
-				employmentItems);
+				employmentItems,
+				specializations);
 	}
 
 	private Teacher requireTeacher(long id) {

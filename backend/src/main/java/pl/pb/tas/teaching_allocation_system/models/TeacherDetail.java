@@ -22,5 +22,6 @@ public record TeacherDetail(
 		@Schema(description = "Current primary employment unit id, null if none.", example = "3", nullable = true) Long currentUnitId,
 		@Schema(description = "Current primary employment unit name, null if none.", example = "Katedra Oprogramowania", nullable = true) String currentUnitName,
 		@Schema(description = "Current primary employment position name, null if none.", example = "adiunkt", nullable = true) String currentPositionName,
-		@Schema(description = "All employments of this teacher, newest first.") List<TeacherEmploymentItem> employments) {
+		@Schema(description = "All employments of this teacher, newest first.") List<TeacherEmploymentItem> employments,
+		@Schema(description = "Specializations and competence levels of this teacher.") List<TeacherSpecializationItem> specializations) {
 }

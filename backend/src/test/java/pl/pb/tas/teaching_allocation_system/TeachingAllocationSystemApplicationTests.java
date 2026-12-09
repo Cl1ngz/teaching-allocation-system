@@ -17,10 +17,12 @@ import pl.pb.tas.teaching_allocation_system.repositories.DutyTypeRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.OrganizationalUnitRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.PositionRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.SemesterRepository;
+import pl.pb.tas.teaching_allocation_system.repositories.SpecializationRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.StudyProgramRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.TeacherRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.TeacherDutyRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.TeacherPensumRepository;
+import pl.pb.tas.teaching_allocation_system.repositories.TeacherSpecializationRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.TeachingAssignmentRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.WorkloadRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.PensumRuleRepository;
@@ -35,6 +37,12 @@ class TeachingAllocationSystemApplicationTests {
 
 	@MockitoBean
 	private TeacherRepository teacherRepository;
+
+	@MockitoBean
+	private SpecializationRepository specializationRepository;
+
+	@MockitoBean
+	private TeacherSpecializationRepository teacherSpecializationRepository;
 
 	@Test
 	void contextLoads() {

@@ -33,6 +33,7 @@ import pl.pb.tas.teaching_allocation_system.models.enums.UnitType;
 import pl.pb.tas.teaching_allocation_system.repositories.AcademicDegreeRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.EmploymentRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.TeacherRepository;
+import pl.pb.tas.teaching_allocation_system.repositories.TeacherSpecializationRepository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -51,8 +52,9 @@ class TeacherServiceTest {
 	private final TeacherRepository repository = mock(TeacherRepository.class);
 	private final AcademicDegreeRepository degreeRepository = mock(AcademicDegreeRepository.class);
 	private final EmploymentRepository employmentRepository = mock(EmploymentRepository.class);
+	private final TeacherSpecializationRepository specializationRepository = mock(TeacherSpecializationRepository.class);
 	private final TeacherService service = new TeacherService(
-			repository, degreeRepository, employmentRepository, FIXED_CLOCK);
+			repository, degreeRepository, employmentRepository, specializationRepository, FIXED_CLOCK);
 
 	@Test
 	void mapsSummaryAndPaginates() {

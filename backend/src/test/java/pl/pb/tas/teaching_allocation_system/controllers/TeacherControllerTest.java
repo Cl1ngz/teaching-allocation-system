@@ -146,7 +146,7 @@ class TeacherControllerTest {
 	void createsTeacherWithLocationHeader() throws Exception {
 		TeacherDetail created = new TeacherDetail(
 				12L, "Jan", "Kowalski", "jan.kowalski@pb.edu.pl", "USOS-1", true,
-				2L, "DR", "doktor", null, null, null, List.of());
+				2L, "DR", "doktor", null, null, null, List.of(), List.of());
 		when(teacherService.createTeacher(any(CreateTeacherRequest.class))).thenReturn(created);
 
 		mockMvc.perform(post("/api/v1/teachers")
@@ -209,7 +209,7 @@ class TeacherControllerTest {
 	void returnsTeacherDetailsAndNotFound() throws Exception {
 		TeacherDetail detail = new TeacherDetail(
 				7L, "Jan", "Kowalski", "jan@pb.edu.pl", null, true,
-				2L, "DR", "doktor", 3L, "Katedra", "adiunkt", List.of());
+				2L, "DR", "doktor", 3L, "Katedra", "adiunkt", List.of(), List.of());
 		when(teacherService.getTeacher(7L)).thenReturn(detail);
 		when(teacherService.getTeacher(99L))
 				.thenThrow(new ApplicationException(ErrorCode.NOT_FOUND, "Teacher 99 does not exist."));
@@ -228,11 +228,11 @@ class TeacherControllerTest {
 	void updatesAndTogglesTeacherActive() throws Exception {
 		TeacherDetail updated = new TeacherDetail(
 				7L, "Jan", "Nowak", "jan.nowak@pb.edu.pl", null, true,
-				3L, "DR_HAB", "doktor habilitowany", null, null, null, List.of());
+				3L, "DR_HAB", "doktor habilitowany", null, null, null, List.of(), List.of());
 		when(teacherService.updateTeacher(eq(7L), any(UpdateTeacherRequest.class))).thenReturn(updated);
 		when(teacherService.setActive(7L, false)).thenReturn(new TeacherDetail(
 				7L, "Jan", "Nowak", "jan.nowak@pb.edu.pl", null, false,
-				3L, "DR_HAB", "doktor habilitowany", null, null, null, List.of()));
+				3L, "DR_HAB", "doktor habilitowany", null, null, null, List.of(), List.of()));
 		when(teacherService.setActive(7L, true)).thenReturn(updated);
 
 		mockMvc.perform(put("/api/v1/teachers/7")
