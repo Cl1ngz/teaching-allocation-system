@@ -321,6 +321,9 @@ class StudyProgramServiceTest {
 		assertThat(error.getFieldErrors())
 				.extracting(pl.pb.tas.teaching_allocation_system.exceptions.ApiFieldError::code)
 				.containsExactlyInAnyOrder("ActiveCourse", "Exists");
+		assertThat(error.getFieldErrors())
+				.extracting(pl.pb.tas.teaching_allocation_system.exceptions.ApiFieldError::field)
+				.containsExactly("courses[0].courseId", "courses[1].courseId");
 		verify(courseProgramRepository, never()).deleteByStudyProgramId(any());
 	}
 

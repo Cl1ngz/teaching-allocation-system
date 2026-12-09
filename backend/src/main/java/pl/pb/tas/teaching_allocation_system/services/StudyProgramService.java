@@ -189,13 +189,15 @@ public class StudyProgramService {
 	private Map<Long, Course> requireActiveCourses(List<ProgramCourseRequest> rows) {
 		Map<Long, Course> courses = new HashMap<>();
 		List<ApiFieldError> errors = new java.util.ArrayList<>();
-		for (ProgramCourseRequest row : rows) {
+		for (int i = 0; i < rows.size(); i++) {
+			ProgramCourseRequest row = rows.get(i);
+			String field = "courses[" + i + "].courseId";
 			Course course = courseRepository.findById(row.courseId()).orElse(null);
 			if (course == null) {
-				errors.add(new ApiFieldError("courses", "Exists",
+				errors.add(new ApiFieldError(field, "Exists",
 						"course " + row.courseId() + " does not exist"));
 			} else if (!course.isActive()) {
-				errors.add(new ApiFieldError("courses", "ActiveCourse",
+				errors.add(new ApiFieldError(field, "ActiveCourse",
 						"course " + row.courseId() + " must be active"));
 			} else {
 				courses.put(row.courseId(), course);
