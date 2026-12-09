@@ -87,6 +87,16 @@ class TeacherControllerTest {
 	}
 
 	@Test
+	void passesSortParameterToService() throws Exception {
+		when(teacherService.getTeachers(isNull(), isNull(), isNull(), eq(0), isNull(),
+				eq(new String[]{"lastName", "desc"})))
+				.thenReturn(new PageResponse<>(List.of(), 0, 20, 0, 0));
+
+		mockMvc.perform(get("/api/v1/teachers").param("sort", "lastName,desc"))
+				.andExpect(status().isOk());
+	}
+
+	@Test
 	void rejectsInvalidSize() throws Exception {
 		mockMvc.perform(get("/api/v1/teachers").param("size", "101"))
 				.andExpect(status().isBadRequest())
