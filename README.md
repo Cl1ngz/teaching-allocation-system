@@ -1,3 +1,5 @@
+[![CI](https://github.com/Cl1ngz/teaching-allocation-system/actions/workflows/ci.yml/badge.svg?branch=dev)](https://github.com/Cl1ngz/teaching-allocation-system/actions/workflows/ci.yml)
+
 # Workflow
 
 ## Git Workflow
@@ -27,6 +29,27 @@ Before merging a Pull Request to `dev`, ensure:
 - Any new or modified API error or `ErrorCode` is documented in OpenAPI (`@ApiResponses` / `ApiErrorResponse`) and added to the API Error Catalog in Confluence (verified during PR review).
 - Changes are reviewed and merged into `dev` via Pull Request.# Backend database
 
+# Continuous Integration (CI)
+
+Every pull request and push to `dev` and `main` triggers the GitHub Actions workflow (`.github/workflows/ci.yml`) with two parallel jobs:
+
+- **`backend`** (Ubuntu, JDK 21 Temurin): runs `./mvnw -B verify` in `backend/`, including unit, MVC, and PostgreSQL Testcontainers integration tests (`TeacherRepositoryTest`, `ModelMappingTest`, etc.).
+- **`frontend`** (Ubuntu, Node 22): installs locked dependencies with `npm ci` and builds the app (`vue-tsc -b && vite build`) via `npm run build` in `frontend/`.
+
+### Running CI checks locally
+
+To reproduce the exact CI checks before pushing (Docker must be running so Testcontainers tests are not skipped):
+
+```bash
+# Backend
+cd backend && ./mvnw -B verify
+
+# Frontend
+cd frontend && npm ci && npm run build
+```
+
+# Backend database
+
 The backend requires a PostgreSQL database. Connection parameters are passed through
 environment variables (`SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`,
 `SPRING_DATASOURCE_PASSWORD`), the same ones `compose.yaml` provides in Docker.
@@ -34,9 +57,6 @@ For a local run, optionally keep them in `backend/.env` (see `backend/.env.examp
 Spring loads it automatically whether started from `backend/` or the repository root.
 
 Full setup guide: [backend/docs/database-setup.md](backend/docs/database-setup.md)
-
-Teacher-list integration scenarios and verification results:
-[docs/teacher-list-integration-test.md](docs/teacher-list-integration-test.md)
 
 Check the database connection of a running backend with:
 

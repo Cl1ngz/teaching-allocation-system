@@ -62,7 +62,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         String errorId = newErrorId();
         logIssue(errorId, code, code.getStatus(), ex, request);
         String message = code == ErrorCode.VALIDATION_ERROR ? code.getDefaultMessage() : ex.getMessage();
-        return respond(problem(code, code.getStatus(), message, List.of(), errorId, request));
+        return respond(problem(code, code.getStatus(), message, ex.getFieldErrors(), errorId, request));
     }
 
     /** Database unavailable (no connection, cannot start a transaction). */

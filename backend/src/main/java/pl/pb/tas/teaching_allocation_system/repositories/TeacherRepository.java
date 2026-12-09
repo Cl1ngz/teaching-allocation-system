@@ -2,6 +2,7 @@ package pl.pb.tas.teaching_allocation_system.repositories;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -60,10 +61,32 @@ public interface TeacherRepository extends JpaRepository<Teacher, Long> {
 					)
 				left join e.unit u
 				left join e.position p
+			where (:active is null or t.active = :active)
+				and (:unitId is null or u.id = :unitId)
+				and (:q is null or lower(t.firstName) like :q or lower(t.lastName) like :q or lower(t.email) like :q)
 			""")
-	Page<TeacherSummary> findSummaries(@Param("date") LocalDate date, Pageable pageable);
+	Page<TeacherSummary> findSummaries(@Param("date") LocalDate date,
+			@Param("active") Boolean active,
+			@Param("unitId") Long unitId,
+			@Param("q") String q,
+			Pageable pageable);
+
+	default Page<TeacherSummary> findSummaries(LocalDate date, Pageable pageable) {
+		return findSummaries(date, null, null, null, pageable);
+	}
+
+	Optional<Teacher> findByEmailIgnoreCase(String email);
+
+	Optional<Teacher> findByUsosId(String usosId);
+
+	/** Teacher entity with the degree loaded in the same query. */
+	@EntityGraph(attributePaths = "academicDegree")
+	Optional<Teacher> findWithDegreeById(Long id);
 
 	/** Teacher entities with the degree loaded in the same query. */
 	@EntityGraph(attributePaths = "academicDegree")
 	List<Teacher> findAllByOrderByLastNameAscFirstNameAsc();
+
+	/** Active teachers, e.g. for recalculating the pensum of a whole academic year (SF-40). */
+	List<Teacher> findByActiveTrueOrderByIdAsc();
 }
