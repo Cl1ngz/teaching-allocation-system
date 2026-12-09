@@ -58,9 +58,6 @@ Spring loads it automatically whether started from `backend/` or the repository 
 
 Full setup guide: [backend/docs/database-setup.md](backend/docs/database-setup.md)
 
-Teacher-list integration scenarios and verification results:
-[docs/teacher-list-integration-test.md](docs/teacher-list-integration-test.md)
-
 Check the database connection of a running backend with:
 
 ```bash
