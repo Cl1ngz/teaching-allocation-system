@@ -1,7 +1,6 @@
 package pl.pb.tas.teaching_allocation_system.repositories;
 
 import java.time.LocalDate;
-import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -29,6 +28,22 @@ public interface PensumRuleRepository extends JpaRepository<PensumRule, Long>, J
 			@Param("employmentType") EmploymentType employmentType,
 			@Param("date") LocalDate date);
 
-	List<PensumRule> findByPositionIdAndEmployeeGroupAndEmploymentTypeOrderByValidFromAsc(
-			Long positionId, EmployeeGroup employeeGroup, EmploymentType employmentType);
+	/**
+	 * Whether a rule for the position, employee group and employment type overlaps
+	 * [start, end] (borders included; {@code end} null = open-ended) (SF-62). The exclusion
+	 * constraint ex_pensum_rules_no_overlap (V12) enforces the same rule in the database.
+	 */
+	@Query("""
+			select count(r) > 0 from PensumRule r
+			where r.position.id = :positionId
+				and r.employeeGroup = :employeeGroup
+				and r.employmentType = :employmentType
+				and (r.validTo is null or r.validTo >= :start)
+				and r.validFrom <= coalesce(:end, r.validFrom)
+			""")
+	boolean existsOverlapping(@Param("positionId") Long positionId,
+			@Param("employeeGroup") EmployeeGroup employeeGroup,
+			@Param("employmentType") EmploymentType employmentType,
+			@Param("start") LocalDate start,
+			@Param("end") LocalDate end);
 }

@@ -21,7 +21,38 @@ public interface EmploymentRepository extends JpaRepository<Employment, Long> {
 	@EntityGraph(attributePaths = { "teacher", "unit", "position" })
 	Optional<Employment> findWithDetailsById(Long id);
 
-	List<Employment> findByTeacherIdAndEmploymentType(Long teacherId, EmploymentType employmentType);
+	/**
+	 * Whether the teacher has an employment of the given type, other than {@code excludeId},
+	 * whose period overlaps [start, end] (borders included; {@code end} null = open-ended) (SF-62).
+	 */
+	@Query("""
+			select count(e) > 0 from Employment e
+			where e.teacher.id = :teacherId
+				and e.employmentType = :type
+				and (:excludeId is null or e.id <> :excludeId)
+				and (e.validTo is null or e.validTo >= :start)
+				and e.validFrom <= coalesce(:end, e.validFrom)
+			""")
+	boolean existsOverlapping(@Param("teacherId") Long teacherId,
+			@Param("type") EmploymentType type,
+			@Param("start") LocalDate start,
+			@Param("end") LocalDate end,
+			@Param("excludeId") Long excludeId);
+
+	/** Employment of the given type in force on the day, with its unit; the oldest one if data overlaps (SF-62). */
+	@EntityGraph(attributePaths = "unit")
+	@Query("""
+			select e from Employment e
+			where e.teacher.id = :teacherId
+				and e.employmentType = :type
+				and e.validFrom <= :date
+				and (e.validTo is null or e.validTo >= :date)
+			order by e.id
+			limit 1
+			""")
+	Optional<Employment> findActiveOn(@Param("teacherId") Long teacherId,
+			@Param("type") EmploymentType type,
+			@Param("date") LocalDate date);
 
 	/** Number of employments in force in the given unit on the given date. */
 	@Query("""

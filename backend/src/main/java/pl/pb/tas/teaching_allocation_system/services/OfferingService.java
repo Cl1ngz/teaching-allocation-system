@@ -80,11 +80,7 @@ public class OfferingService {
 
 	public List<OfferingListItem> getOfferings(long semesterId, Long unitId, OfferingStatus status) {
 		requireSemester(semesterId);
-		List<CourseOffering> filtered = offeringRepository.findWithCourseBySemesterId(semesterId).stream()
-				.filter(offering -> unitId == null
-						|| offering.getCourse().getUnit().getId().equals(unitId))
-				.filter(offering -> status == null || offering.getStatus() == status)
-				.toList();
+		List<CourseOffering> filtered = offeringRepository.findWithCourseBySemesterId(semesterId, unitId, status);
 		if (filtered.isEmpty()) {
 			return List.of();
 		}
