@@ -224,8 +224,8 @@ class AcademicYearServiceTest {
     void rejectsSecondWinter() {
         AcademicYear year = year(1L, "2026/2027", YEAR_START, YEAR_END);
         when(academicYearRepository.findById(1L)).thenReturn(java.util.Optional.of(year));
-        when(semesterRepository.findByAcademicYearIdOrderByStartDateAsc(1L)).thenReturn(List.of(
-                semester(1L, year, Term.WINTER, YEAR_START, LocalDate.of(2027, 2, 14))));
+        // The database answers whether the year already has a WINTER semester (SF-62).
+        when(semesterRepository.existsByAcademicYearIdAndTerm(1L, Term.WINTER)).thenReturn(true);
 
         assertThatThrownBy(() -> service.addSemester(1L,
                 new SemesterRequest(Term.WINTER, LocalDate.of(2027, 3, 1), LocalDate.of(2027, 6, 30))))

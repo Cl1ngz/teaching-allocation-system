@@ -5,7 +5,6 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
-import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
@@ -33,6 +32,8 @@ import pl.pb.tas.teaching_allocation_system.repositories.TeacherRepository;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -53,16 +54,13 @@ class EmploymentServiceTest {
 		Teacher teacher = teacher(7L);
 		OrganizationalUnit unit = unit(3L, true);
 		Position position = position(4L);
-		Employment ended = new Employment(
-				teacher, unit, position, EmployeeGroup.RESEARCH_TEACHING, EmploymentType.PRIMARY,
-				new BigDecimal("1.00"), LocalDate.of(2020, 10, 1), LocalDate.of(2026, 9, 30));
-		ReflectionTestUtils.setField(ended, "id", 10L);
 
 		when(teacherRepository.findById(7L)).thenReturn(Optional.of(teacher));
 		when(unitRepository.findById(3L)).thenReturn(Optional.of(unit));
 		when(positionRepository.findById(4L)).thenReturn(Optional.of(position));
-		when(employmentRepository.findByTeacherIdAndEmploymentType(7L, EmploymentType.PRIMARY))
-				.thenReturn(List.of(ended));
+		// The previous PRIMARY employment has ended, so the database finds no overlap.
+		when(employmentRepository.existsOverlapping(eq(7L), eq(EmploymentType.PRIMARY), any(), any(), isNull()))
+				.thenReturn(false);
 		when(employmentRepository.save(any(Employment.class))).thenAnswer(inv -> {
 			Employment e = inv.getArgument(0);
 			ReflectionTestUtils.setField(e, "id", 11L);
@@ -82,16 +80,12 @@ class EmploymentServiceTest {
 		Teacher teacher = teacher(7L);
 		OrganizationalUnit unit = unit(3L, true);
 		Position position = position(4L);
-		Employment existing = new Employment(
-				teacher, unit, position, EmployeeGroup.RESEARCH_TEACHING, EmploymentType.PRIMARY,
-				new BigDecimal("1.00"), LocalDate.of(2020, 10, 1), LocalDate.of(2026, 10, 1));
-		ReflectionTestUtils.setField(existing, "id", 10L);
 
 		when(teacherRepository.findById(7L)).thenReturn(Optional.of(teacher));
 		when(unitRepository.findById(3L)).thenReturn(Optional.of(unit));
 		when(positionRepository.findById(4L)).thenReturn(Optional.of(position));
-		when(employmentRepository.findByTeacherIdAndEmploymentType(7L, EmploymentType.PRIMARY))
-				.thenReturn(List.of(existing));
+		when(employmentRepository.existsOverlapping(eq(7L), eq(EmploymentType.PRIMARY), any(), any(), isNull()))
+				.thenReturn(true);
 
 		assertThatThrownBy(() -> service.createEmployment(7L, new CreateEmploymentRequest(
 				3L, 4L, EmployeeGroup.RESEARCH_TEACHING, EmploymentType.PRIMARY,
@@ -169,8 +163,9 @@ class EmploymentServiceTest {
 		when(employmentRepository.findWithDetailsById(20L)).thenReturn(Optional.of(employment));
 		when(unitRepository.findById(3L)).thenReturn(Optional.of(unit));
 		when(positionRepository.findById(4L)).thenReturn(Optional.of(position));
-		when(employmentRepository.findByTeacherIdAndEmploymentType(7L, EmploymentType.PRIMARY))
-				.thenReturn(List.of(employment));
+		// The employment being edited is excluded from the overlap check.
+		when(employmentRepository.existsOverlapping(eq(7L), eq(EmploymentType.PRIMARY), any(), any(), eq(20L)))
+				.thenReturn(false);
 		when(employmentRepository.saveAndFlush(any(Employment.class))).thenAnswer(inv -> inv.getArgument(0));
 
 		TeacherEmploymentItem updated = service.updateEmployment(20L, new UpdateEmploymentRequest(
@@ -200,8 +195,9 @@ class EmploymentServiceTest {
 		ReflectionTestUtils.setField(employment, "id", 20L);
 		when(employmentRepository.findWithDetailsById(20L)).thenReturn(Optional.of(employment));
 		when(positionRepository.findById(4L)).thenReturn(Optional.of(position));
-		when(employmentRepository.findByTeacherIdAndEmploymentType(7L, EmploymentType.PRIMARY))
-				.thenReturn(List.of(employment));
+		// The employment being edited is excluded from the overlap check.
+		when(employmentRepository.existsOverlapping(eq(7L), eq(EmploymentType.PRIMARY), any(), any(), eq(20L)))
+				.thenReturn(false);
 		when(employmentRepository.saveAndFlush(any(Employment.class))).thenAnswer(inv -> inv.getArgument(0));
 		TeacherEmploymentItem fetched = service.getEmployment(20L);
 		assertThat(fetched.id()).isEqualTo(20L);

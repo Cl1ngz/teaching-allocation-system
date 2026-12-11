@@ -113,6 +113,14 @@ class OrganizationalUnitServiceIntegrationTest {
         List<OrganizationalUnitNode> flat = service.getUnits("flat", null, null);
         assertThat(flat).hasSize(7);
         assertThat(flat).allSatisfy(node -> assertThat(node.children()).isNull());
+
+        // The type and active filters run in the same single query (SF-62)
+        statistics.clear();
+        List<OrganizationalUnitNode> divisions = service.getUnits("flat", UnitType.DIVISION, true);
+        assertThat(statistics.getPrepareStatementCount()).isEqualTo(1L);
+        assertThat(divisions).extracting(OrganizationalUnitNode::name)
+                .containsExactly("Zakład Baz Danych", "Zakład Inżynierii Oprogramowania");
+        assertThat(service.getUnits("flat", null, false)).isEmpty();
     }
 
     @Test

@@ -48,11 +48,7 @@ public class OrganizationalUnitService {
     public List<OrganizationalUnitNode> getUnits(String view, UnitType type, Boolean active) {
         boolean treeView = parseView(view);
 
-        List<OrganizationalUnit> allUnits = unitRepository.findAllWithParentOrderByNameAsc();
-        List<OrganizationalUnit> filtered = allUnits.stream()
-                .filter(u -> type == null || u.getUnitType() == type)
-                .filter(u -> active == null || u.isActive() == active)
-                .toList();
+        List<OrganizationalUnit> filtered = unitRepository.findAllWithParent(type, active);
 
         if (!treeView) {
             return filtered.stream()
