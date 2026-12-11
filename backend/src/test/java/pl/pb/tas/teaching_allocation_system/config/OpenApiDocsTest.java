@@ -16,13 +16,18 @@ import pl.pb.tas.teaching_allocation_system.repositories.ClassGroupRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.ClassTypeRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.CourseClassHoursRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.CourseOfferingRepository;
+import pl.pb.tas.teaching_allocation_system.repositories.CourseProgramRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.CourseRepository;
+import pl.pb.tas.teaching_allocation_system.repositories.DutyTypeRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.OrganizationalUnitRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.PositionRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.SemesterRepository;
+import pl.pb.tas.teaching_allocation_system.repositories.SpecializationRepository;
+import pl.pb.tas.teaching_allocation_system.repositories.StudyProgramRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.TeacherRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.TeacherDutyRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.TeacherPensumRepository;
+import pl.pb.tas.teaching_allocation_system.repositories.TeacherSpecializationRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.TeachingAssignmentRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.WorkloadRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.PensumRuleRepository;
@@ -50,6 +55,12 @@ class OpenApiDocsTest {
     private TeacherRepository teacherRepository;
 
     @MockitoBean
+    private SpecializationRepository specializationRepository;
+
+    @MockitoBean
+    private TeacherSpecializationRepository teacherSpecializationRepository;
+
+    @MockitoBean
     private AcademicYearRepository academicYearRepository;
 
     @MockitoBean
@@ -63,6 +74,9 @@ class OpenApiDocsTest {
 
     @MockitoBean
     private ClassTypeRepository classTypeRepository;
+
+    @MockitoBean
+    private DutyTypeRepository dutyTypeRepository;
 
     @MockitoBean
     private CourseRepository courseRepository;
@@ -84,6 +98,13 @@ class OpenApiDocsTest {
 
     @MockitoBean
     private CourseOfferingRepository courseOfferingRepository;
+
+    // Needed by StudyProgramService (study programs and their course plans).
+    @MockitoBean
+    private StudyProgramRepository studyProgramRepository;
+
+    @MockitoBean
+    private CourseProgramRepository courseProgramRepository;
 
     @MockitoBean
     private TeachingAssignmentRepository teachingAssignmentRepository;
@@ -108,5 +129,17 @@ class OpenApiDocsTest {
                 .andExpect(jsonPath("$.info.title", is("Teaching Allocation System API")))
                 .andExpect(jsonPath("$.paths['/api/v1/hello']").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/health']").exists());
+    }
+
+    @Test
+    @DisplayName("/health documents the HealthResponse schema (SF-33)")
+    void healthUsesHealthResponseSchema() throws Exception {
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath(
+                        "$.paths['/api/v1/health'].get.responses['200'].content['application/json'].schema['$ref']",
+                        is("#/components/schemas/HealthResponse")))
+                .andExpect(jsonPath("$.components.schemas.HealthResponse.properties.status").exists())
+                .andExpect(jsonPath("$.components.schemas.HealthResponse.properties.timestamp").exists());
     }
 }

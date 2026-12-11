@@ -9,9 +9,11 @@ import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import pl.pb.tas.teaching_allocation_system.exceptions.ApplicationException;
@@ -33,6 +35,7 @@ import pl.pb.tas.teaching_allocation_system.models.enums.UnitType;
 import pl.pb.tas.teaching_allocation_system.repositories.AcademicDegreeRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.EmploymentRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.TeacherRepository;
+import pl.pb.tas.teaching_allocation_system.repositories.TeacherSpecializationRepository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -51,8 +54,9 @@ class TeacherServiceTest {
 	private final TeacherRepository repository = mock(TeacherRepository.class);
 	private final AcademicDegreeRepository degreeRepository = mock(AcademicDegreeRepository.class);
 	private final EmploymentRepository employmentRepository = mock(EmploymentRepository.class);
+	private final TeacherSpecializationRepository specializationRepository = mock(TeacherSpecializationRepository.class);
 	private final TeacherService service = new TeacherService(
-			repository, degreeRepository, employmentRepository, FIXED_CLOCK);
+			repository, degreeRepository, employmentRepository, specializationRepository, FIXED_CLOCK);
 
 	@Test
 	void mapsSummaryAndPaginates() {
@@ -107,6 +111,19 @@ class TeacherServiceTest {
 
 		verify(repository).findSummaries(
 				eq(LocalDate.of(2026, 11, 20)), eq(true), eq(5L), eq("%kowal%"), any(Pageable.class));
+	}
+
+	@Test
+	void parsesSpringMvcSplitSortTokens() {
+		when(repository.findSummaries(any(), isNull(), isNull(), isNull(), any(Pageable.class)))
+				.thenReturn(new PageImpl<>(List.of()));
+
+		service.getTeachers(null, null, null, 0, 20, new String[]{"lastName", "desc", "firstName", "asc"});
+
+		ArgumentCaptor<Pageable> pageableCaptor = ArgumentCaptor.forClass(Pageable.class);
+		verify(repository).findSummaries(any(), isNull(), isNull(), isNull(), pageableCaptor.capture());
+		assertThat(pageableCaptor.getValue().getSort()).isEqualTo(
+				Sort.by(Sort.Order.desc("lastName"), Sort.Order.asc("firstName")));
 	}
 
 	@Test

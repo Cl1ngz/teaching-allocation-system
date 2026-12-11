@@ -36,6 +36,7 @@ import pl.pb.tas.teaching_allocation_system.repositories.CourseRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.OrganizationalUnitRepository;
 
 @Service
+@Transactional(readOnly = true)
 public class CourseService {
 
 	private static final int DEFAULT_SIZE = 20;
@@ -70,16 +71,15 @@ public class CourseService {
 	}
 
 	public PageResponse<CourseListItem> getCourses(
-			Long unitId, Boolean active, String q, int page, Integer size, String[] sort) {
+			Long unitId, Long studyProgramId, Boolean active, String q, int page, Integer size, String[] sort) {
 		int resolvedSize = size == null ? DEFAULT_SIZE : size;
 
-		Page<CourseListItem> items = courseRepository.findListItems(unitId, active, searchPattern(q),
-				PageRequest.of(page, resolvedSize, resolveSort(sort)));
+		Page<CourseListItem> items = courseRepository.findListItems(unitId, studyProgramId, active,
+				searchPattern(q), PageRequest.of(page, resolvedSize, resolveSort(sort)));
 		return new PageResponse<>(items.getContent(), items.getNumber(), items.getSize(),
 				items.getTotalElements(), items.getTotalPages());
 	}
 
-	@Transactional(readOnly = true)
 	public CourseDetail getCourse(long id) {
 		return toDetail(requireCourse(id));
 	}

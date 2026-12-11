@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 import pl.pb.tas.teaching_allocation_system.exceptions.ApiErrorResponse;
 import pl.pb.tas.teaching_allocation_system.models.AcademicDegreeResponse;
 import pl.pb.tas.teaching_allocation_system.models.ClassTypeResponse;
+import pl.pb.tas.teaching_allocation_system.models.DutyTypeResponse;
 import pl.pb.tas.teaching_allocation_system.models.PositionResponse;
 import pl.pb.tas.teaching_allocation_system.services.DictionaryService;
 
@@ -132,5 +133,22 @@ public class DictionaryController {
                             """)))
     public List<ClassTypeResponse> getClassTypes() {
         return dictionaryService.getClassTypes();
+    }
+
+    @GetMapping("/duty-types")
+    @Operation(
+            summary = "List duty types",
+            description = "Returns all additional duty types with their category and default pensum reduction, sorted by id. No pagination.")
+    @ApiResponse(responseCode = "200", description = "All duty types",
+            content = @Content(mediaType = "application/json",
+                    array = @ArraySchema(schema = @Schema(implementation = DutyTypeResponse.class)),
+                    examples = @ExampleObject(value = """
+                            [
+                              { "id": 1, "code": "DEAN", "name": "dziekan", "category": "ADMINISTRATIVE", "defaultReductionHours": 120.00 },
+                              { "id": 2, "code": "VICE_DEAN", "name": "prodziekan", "category": "ADMINISTRATIVE", "defaultReductionHours": 90.00 }
+                            ]
+                            """)))
+    public List<DutyTypeResponse> getDutyTypes() {
+        return dictionaryService.getDutyTypes();
     }
 }

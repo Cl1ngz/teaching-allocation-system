@@ -99,6 +99,17 @@ public class PensumService {
 	}
 
 	/**
+	 * Recalculates one teacher's snapshot if they have at least one employment in the year.
+	 * Used when duties change so teachers without employments yet can still have duties recorded.
+	 */
+	@Transactional
+	public void recalculateIfPossible(long teacherId, long academicYearId) {
+		Teacher teacher = requireTeacher(teacherId);
+		AcademicYear year = requireYear(academicYearId);
+		calculate(teacherId, year).ifPresent(result -> saveSnapshot(teacher, year, result));
+	}
+
+	/**
 	 * Saved snapshot with the breakdown calculated from the current data. When the current
 	 * data gives other totals than the snapshot, the response is marked as stale.
 	 */

@@ -60,7 +60,7 @@ Basic diagnostic endpoint to verify backend operation and HTTP connectivity betw
 **Curl Example:**
 
 ```bash
-curl -i http://localhost:8080/api/hello
+curl -i http://localhost:8080/api/v1/hello
 ```
 
 ### 2. Health Endpoint

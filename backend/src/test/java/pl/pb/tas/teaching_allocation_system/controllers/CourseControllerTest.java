@@ -84,7 +84,7 @@ class CourseControllerTest {
 	void returnsPaginatedCourses() throws Exception {
 		CourseListItem item = new CourseListItem(7L, "INF-101", "Algorytmy i struktury danych",
 				"Algorithms and Data Structures", new BigDecimal("5.0"), 5L, "Katedra Oprogramowania", false);
-		when(courseService.getCourses(null, null, null, 0, null, null))
+		when(courseService.getCourses(null, null, null, null, 0, null, null))
 				.thenReturn(new PageResponse<>(List.of(item), 0, 20, 1, 1));
 
 		mockMvc.perform(get("/api/v1/courses").accept(MediaType.APPLICATION_JSON))
@@ -106,10 +106,20 @@ class CourseControllerTest {
 
 	@Test
 	void acceptsDocumentedSortFormat() throws Exception {
-		when(courseService.getCourses(isNull(), isNull(), isNull(), eq(0), isNull(), any(String[].class)))
+		when(courseService.getCourses(isNull(), isNull(), isNull(), isNull(), eq(0), isNull(), any(String[].class)))
 				.thenReturn(new PageResponse<>(List.of(), 0, 20, 0, 0));
 
 		mockMvc.perform(get("/api/v1/courses").param("sort", "name,asc"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.content").isEmpty());
+	}
+
+	@Test
+	void acceptsStudyProgramFilter() throws Exception {
+		when(courseService.getCourses(null, 9L, null, null, 0, null, null))
+				.thenReturn(new PageResponse<>(List.of(), 0, 20, 0, 0));
+
+		mockMvc.perform(get("/api/v1/courses").param("studyProgramId", "9"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.content").isEmpty());
 	}

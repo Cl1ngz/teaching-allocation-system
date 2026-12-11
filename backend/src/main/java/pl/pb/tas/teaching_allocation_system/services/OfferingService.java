@@ -36,6 +36,7 @@ import pl.pb.tas.teaching_allocation_system.repositories.TeachingAssignmentRepos
  * hours, with CANCELLED assignments ignored.
  */
 @Service
+@Transactional(readOnly = true)
 public class OfferingService {
 
 	/** Only one step in each direction is a legal status change. */
@@ -77,7 +78,6 @@ public class OfferingService {
 		return toListItem(offering, Coverage.EMPTY);
 	}
 
-	@Transactional(readOnly = true)
 	public List<OfferingListItem> getOfferings(long semesterId, Long unitId, OfferingStatus status) {
 		requireSemester(semesterId);
 		List<CourseOffering> filtered = offeringRepository.findWithCourseBySemesterId(semesterId).stream()
@@ -95,7 +95,6 @@ public class OfferingService {
 				.toList();
 	}
 
-	@Transactional(readOnly = true)
 	public OfferingListItem getOffering(long id) {
 		CourseOffering offering = requireOffering(id);
 		return toListItem(offering, coverage(offering.getId()));

@@ -34,6 +34,7 @@ import pl.pb.tas.teaching_allocation_system.repositories.TeachingAssignmentRepos
  * type; CANCELLED assignments never count towards the allocation.
  */
 @Service
+@Transactional(readOnly = true)
 public class ClassGroupService {
 
 	private static final int GROUP_CODE_MAX_LENGTH = 30;
@@ -99,7 +100,6 @@ public class ClassGroupService {
 		return created;
 	}
 
-	@Transactional(readOnly = true)
 	public List<ClassGroupListItem> getGroups(long offeringId) {
 		requireOffering(offeringId);
 		List<ClassGroup> groups = classGroupRepository.findWithClassTypeByOfferingId(offeringId);
@@ -112,7 +112,6 @@ public class ClassGroupService {
 				.toList();
 	}
 
-	@Transactional(readOnly = true)
 	public ClassGroupListItem getGroup(long id) {
 		ClassGroup group = requireGroup(id);
 		return toListItem(group,

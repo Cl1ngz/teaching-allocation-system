@@ -35,6 +35,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -74,7 +75,7 @@ class CourseServiceTest {
 
 	@Test
 	void rejectsUnsupportedSortField() {
-		assertThatThrownBy(() -> service.getCourses(null, null, null, 0, 20, new String[]{"secretColumn,asc"}))
+		assertThatThrownBy(() -> service.getCourses(null, null, null, null, 0, 20, new String[]{"secretColumn,asc"}))
 				.isInstanceOf(ApplicationException.class)
 				.extracting(ex -> ((ApplicationException) ex).getErrorCode())
 				.isEqualTo(ErrorCode.VALIDATION_ERROR);
@@ -82,29 +83,39 @@ class CourseServiceTest {
 
 	@Test
 	void passesFiltersAndSearchPatternToRepository() {
-		when(courseRepository.findListItems(any(), any(), any(), any(Pageable.class)))
+		when(courseRepository.findListItems(any(), any(), any(), any(), any(Pageable.class)))
 				.thenReturn(new PageImpl<>(List.of()));
 
-		service.getCourses(5L, true, "  ALGORYTMY ", 0, 20, new String[]{"name,asc"});
+		service.getCourses(5L, null, true, "  ALGORYTMY ", 0, 20, new String[]{"name,asc"});
 
-		verify(courseRepository).findListItems(eq(5L), eq(true), eq("%algorytmy%"), any(Pageable.class));
+		verify(courseRepository).findListItems(eq(5L), isNull(), eq(true), eq("%algorytmy%"), any(Pageable.class));
+	}
+
+	@Test
+	void passesStudyProgramFilterToRepository() {
+		when(courseRepository.findListItems(any(), any(), any(), any(), any(Pageable.class)))
+				.thenReturn(new PageImpl<>(List.of()));
+
+		service.getCourses(null, 9L, null, null, 0, 20, null);
+
+		verify(courseRepository).findListItems(isNull(), eq(9L), isNull(), isNull(), any(Pageable.class));
 	}
 
 	@Test
 	void acceptsSortTokensAsSpringMvcDeliversThem() {
-		when(courseRepository.findListItems(any(), any(), any(), any(Pageable.class)))
+		when(courseRepository.findListItems(any(), any(), any(), any(), any(Pageable.class)))
 				.thenReturn(new PageImpl<>(List.of()));
 
 		// "?sort=name,asc&sort=ects,desc" arrives as four array elements.
-		service.getCourses(null, null, null, 0, 20, new String[]{"name", "asc", "ects", "desc"});
-		service.getCourses(null, null, null, 0, 20, new String[]{"name", "asc"});
+		service.getCourses(null, null, null, null, 0, 20, new String[]{"name", "asc", "ects", "desc"});
+		service.getCourses(null, null, null, null, 0, 20, new String[]{"name", "asc"});
 		// "?sort=name&sort=ects": two fields, default direction.
-		service.getCourses(null, null, null, 0, 20, new String[]{"name", "ects"});
+		service.getCourses(null, null, null, null, 0, 20, new String[]{"name", "ects"});
 	}
 
 	@Test
 	void rejectsUnknownSortToken() {
-		assertThatThrownBy(() -> service.getCourses(null, null, null, 0, 20, new String[]{"name", "sideways"}))
+		assertThatThrownBy(() -> service.getCourses(null, null, null, null, 0, 20, new String[]{"name", "sideways"}))
 				.isInstanceOf(ApplicationException.class)
 				.extracting(ex -> ((ApplicationException) ex).getErrorCode())
 				.isEqualTo(ErrorCode.VALIDATION_ERROR);

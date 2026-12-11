@@ -34,6 +34,9 @@ import pl.pb.tas.teaching_allocation_system.models.entities.CourseClassHours;
 import pl.pb.tas.teaching_allocation_system.models.entities.CourseOffering;
 import pl.pb.tas.teaching_allocation_system.models.entities.OrganizationalUnit;
 import pl.pb.tas.teaching_allocation_system.models.entities.Semester;
+import pl.pb.tas.teaching_allocation_system.models.entities.StudyProgram;
+import pl.pb.tas.teaching_allocation_system.models.entities.CourseProgram;
+import pl.pb.tas.teaching_allocation_system.models.enums.StudyLevel;
 import pl.pb.tas.teaching_allocation_system.models.enums.Term;
 import pl.pb.tas.teaching_allocation_system.models.enums.UnitType;
 
@@ -79,6 +82,12 @@ class CourseRepositoryTest {
     private ClassGroupRepository classGroupRepository;
 
     @Autowired
+    private StudyProgramRepository programRepository;
+
+    @Autowired
+    private CourseProgramRepository courseProgramRepository;
+
+    @Autowired
     private EntityManagerFactory entityManagerFactory;
 
     @PersistenceContext
@@ -118,7 +127,7 @@ class CourseRepositoryTest {
     @DisplayName("List: all filters combined")
     void listCombinesUnitActiveAndSearchFilters() {
         Page<CourseListItem> page = courseRepository.findListItems(
-                unitA.getId(), true, "%alg%", PageRequest.of(0, 20));
+                unitA.getId(), null, true, "%alg%", PageRequest.of(0, 20));
 
         assertThat(page.getContent()).extracting(CourseListItem::code).containsExactly("INF-ALG");
     }
@@ -126,7 +135,7 @@ class CourseRepositoryTest {
     @Test
     @DisplayName("List: unit filter only")
     void listFiltersByUnit() {
-        List<String> codes = courseRepository.findListItems(unitB.getId(), null, null, PageRequest.of(0, 20))
+        List<String> codes = courseRepository.findListItems(unitB.getId(), null, null, null, PageRequest.of(0, 20))
                 .getContent().stream().map(CourseListItem::code).toList();
 
         assertThat(codes).containsExactly("ELE-1");
@@ -135,10 +144,31 @@ class CourseRepositoryTest {
     @Test
     @DisplayName("List: active filter only")
     void listFiltersByActiveFlag() {
-        List<String> codes = courseRepository.findListItems(null, false, null, PageRequest.of(0, 20))
+        List<String> codes = courseRepository.findListItems(null, null, false, null, PageRequest.of(0, 20))
                 .getContent().stream().map(CourseListItem::code).toList();
 
         assertThat(codes).containsExactly("INF-DB");
+    }
+
+    @Test
+    @DisplayName("List: study program filter keeps courses planned in the program")
+    void listFiltersByStudyProgram() {
+        StudyProgram program = programRepository.save(new StudyProgram(
+                unitA, "TEST-INF", "Informatyka", StudyLevel.BACHELOR));
+        courseProgramRepository.save(new CourseProgram(algorithms, program, (short) 1, true));
+        courseProgramRepository.save(new CourseProgram(electronics, program, (short) 3, false));
+        entityManager.flush();
+        entityManager.clear();
+
+        List<String> inProgram = courseRepository.findListItems(
+                        null, program.getId(), null, null, PageRequest.of(0, 20))
+                .getContent().stream().map(CourseListItem::code).toList();
+        assertThat(inProgram).containsExactlyInAnyOrder("INF-ALG", "ELE-1");
+
+        List<String> outside = courseRepository.findListItems(
+                        null, program.getId() + 1000, null, null, PageRequest.of(0, 20))
+                .getContent().stream().map(CourseListItem::code).toList();
+        assertThat(outside).isEmpty();
     }
 
     @Test
@@ -158,8 +188,8 @@ class CourseRepositoryTest {
     @Test
     @DisplayName("List: pagination totals come from the database")
     void listPaginatesInTheDatabase() {
-        Page<CourseListItem> firstPage = courseRepository.findListItems(null, null, null, PageRequest.of(0, 2));
-        Page<CourseListItem> secondPage = courseRepository.findListItems(null, null, null, PageRequest.of(1, 2));
+        Page<CourseListItem> firstPage = courseRepository.findListItems(null, null, null, null, PageRequest.of(0, 2));
+        Page<CourseListItem> secondPage = courseRepository.findListItems(null, null, null, null, PageRequest.of(1, 2));
 
         assertThat(firstPage.getContent()).hasSize(2);
         assertThat(firstPage.getTotalElements()).isEqualTo(3);
@@ -170,12 +200,12 @@ class CourseRepositoryTest {
     @Test
     @DisplayName("List: sorting is applied in SQL (name desc, code asc)")
     void listSortsInTheDatabase() {
-        Page<CourseListItem> byNameDesc = courseRepository.findListItems(null, null, null,
+        Page<CourseListItem> byNameDesc = courseRepository.findListItems(null, null, null, null,
                 PageRequest.of(0, 20, Sort.by(Sort.Direction.DESC, "c.name")));
         assertThat(byNameDesc.getContent()).extracting(CourseListItem::code)
                 .containsExactly("ELE-1", "INF-DB", "INF-ALG");
 
-        Page<CourseListItem> byCodeAsc = courseRepository.findListItems(null, null, null,
+        Page<CourseListItem> byCodeAsc = courseRepository.findListItems(null, null, null, null,
                 PageRequest.of(0, 20, Sort.by(Sort.Order.asc("c.code"))));
         assertThat(byCodeAsc.getContent()).extracting(CourseListItem::code)
                 .containsExactly("ELE-1", "INF-ALG", "INF-DB");
@@ -230,7 +260,7 @@ class CourseRepositoryTest {
     }
 
     private List<String> codes(Long unitId, Boolean active, String q) {
-        return courseRepository.findListItems(unitId, active, q, PageRequest.of(0, 20))
+        return courseRepository.findListItems(unitId, null, active, q, PageRequest.of(0, 20))
                 .getContent().stream().map(CourseListItem::code).toList();
     }
 

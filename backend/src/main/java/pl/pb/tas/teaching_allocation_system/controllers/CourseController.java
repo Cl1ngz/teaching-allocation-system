@@ -47,7 +47,7 @@ public class CourseController {
 
 	@GetMapping("/courses")
 	@Operation(summary = "List courses",
-			description = "Paginated course catalogue with optional unit, active and search filters.")
+			description = "Paginated course catalogue with optional unit, study program, active and search filters.")
 	@ApiResponses({
 			@ApiResponse(responseCode = "200", description = "Paginated course list",
 					content = @Content(mediaType = "application/json",
@@ -66,6 +66,8 @@ public class CourseController {
 	public ResponseEntity<PageResponse<CourseListItem>> listCourses(
 			@Parameter(description = "Only courses of this unit.")
 			@RequestParam(required = false) Long unitId,
+			@Parameter(description = "Only courses planned in this study program.")
+			@RequestParam(required = false) Long studyProgramId,
 			@Parameter(description = "Filter by the active flag.")
 			@RequestParam(required = false) Boolean active,
 			@Parameter(description = "Case-insensitive search over code, name and English name.")
@@ -75,7 +77,7 @@ public class CourseController {
 			@Parameter(description = "Sort fields: id, code, name, nameEn, ects, active, unitName. "
 					+ "Format: field or field,asc|desc.", example = "name,asc")
 			@RequestParam(required = false) String[] sort) {
-		return ResponseEntity.ok(courseService.getCourses(unitId, active, q, page, size, sort));
+		return ResponseEntity.ok(courseService.getCourses(unitId, studyProgramId, active, q, page, size, sort));
 	}
 
 	@GetMapping("/courses/{id}")
