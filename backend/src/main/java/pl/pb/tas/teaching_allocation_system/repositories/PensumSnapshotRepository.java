@@ -5,10 +5,10 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
-import java.util.stream.Collectors;
 
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.jdbc.support.SqlArrayValue;
 import org.springframework.stereotype.Repository;
 
 /**
@@ -17,8 +17,8 @@ import org.springframework.stereotype.Repository;
  * a new row is inserted, an existing one is overwritten and its version is increased.
  * effective_hours is computed by the database.
  *
- * <p>The rows are passed as three parallel PostgreSQL arrays (text literals of numbers only,
- * bound as parameters) and unpacked with unnest, so the statement does not grow with the data.</p>
+ * <p>The rows are bound as three parallel JDBC arrays (bigint[], numeric[], numeric[]) and
+ * unpacked with unnest, so the statement does not grow with the data.</p>
  */
 @Repository
 public class PensumSnapshotRepository {
@@ -26,9 +26,7 @@ public class PensumSnapshotRepository {
 	private static final String UPSERT_SQL = """
 			INSERT INTO teacher_pensums (teacher_id, academic_year_id, base_hours, reduction_hours, calculated_at)
 			SELECT r.teacher_id, :academicYearId, r.base_hours, r.reduction_hours, :calculatedAt
-			FROM unnest(CAST(:teacherIds AS bigint[]),
-			            CAST(:baseHours AS numeric[]),
-			            CAST(:reductionHours AS numeric[])) AS r(teacher_id, base_hours, reduction_hours)
+			FROM unnest(:teacherIds, :baseHours, :reductionHours) AS r(teacher_id, base_hours, reduction_hours)
 			ON CONFLICT (teacher_id, academic_year_id) DO UPDATE
 			SET base_hours      = EXCLUDED.base_hours,
 			    reduction_hours = EXCLUDED.reduction_hours,
@@ -55,14 +53,12 @@ public class PensumSnapshotRepository {
 		MapSqlParameterSource params = new MapSqlParameterSource()
 				.addValue("academicYearId", academicYearId)
 				.addValue("calculatedAt", OffsetDateTime.ofInstant(calculatedAt, ZoneOffset.UTC))
-				.addValue("teacherIds", arrayLiteral(rows.stream().map(row -> row.teacherId().toString()).toList()))
-				.addValue("baseHours", arrayLiteral(rows.stream().map(row -> row.baseHours().toPlainString()).toList()))
-				.addValue("reductionHours",
-						arrayLiteral(rows.stream().map(row -> row.reductionHours().toPlainString()).toList()));
+				.addValue("teacherIds", new SqlArrayValue("bigint",
+						rows.stream().map(Row::teacherId).toArray(Long[]::new)))
+				.addValue("baseHours", new SqlArrayValue("numeric",
+						rows.stream().map(Row::baseHours).toArray(BigDecimal[]::new)))
+				.addValue("reductionHours", new SqlArrayValue("numeric",
+						rows.stream().map(Row::reductionHours).toArray(BigDecimal[]::new)));
 		return jdbc.update(UPSERT_SQL, params);
-	}
-
-	private static String arrayLiteral(List<String> numbers) {
-		return numbers.stream().collect(Collectors.joining(",", "{", "}"));
 	}
 }
