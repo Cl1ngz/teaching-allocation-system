@@ -36,6 +36,7 @@ import pl.pb.tas.teaching_allocation_system.repositories.CourseRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.OrganizationalUnitRepository;
 
 @Service
+@Transactional(readOnly = true)
 public class CourseService {
 
 	private static final int DEFAULT_SIZE = 20;
@@ -79,7 +80,6 @@ public class CourseService {
 				items.getTotalElements(), items.getTotalPages());
 	}
 
-	@Transactional(readOnly = true)
 	public CourseDetail getCourse(long id) {
 		return toDetail(requireCourse(id));
 	}

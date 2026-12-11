@@ -35,6 +35,7 @@ import pl.pb.tas.teaching_allocation_system.repositories.TeacherRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.TeacherSpecializationRepository;
 
 @Service
+@Transactional(readOnly = true)
 public class TeacherService {
 
 	private static final int DEFAULT_SIZE = 20;
@@ -106,7 +107,6 @@ public class TeacherService {
 				summaries.getTotalPages());
 	}
 
-	@Transactional(readOnly = true)
 	public TeacherDetail getTeacher(long id) {
 		return toDetail(requireTeacher(id));
 	}

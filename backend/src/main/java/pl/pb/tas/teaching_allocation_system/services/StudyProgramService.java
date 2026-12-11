@@ -36,6 +36,7 @@ import pl.pb.tas.teaching_allocation_system.repositories.OrganizationalUnitRepos
 import pl.pb.tas.teaching_allocation_system.repositories.StudyProgramRepository;
 
 @Service
+@Transactional(readOnly = true)
 public class StudyProgramService {
 
 	private static final int DEFAULT_SIZE = 20;
@@ -74,7 +75,6 @@ public class StudyProgramService {
 				items.getTotalElements(), items.getTotalPages());
 	}
 
-	@Transactional(readOnly = true)
 	public StudyProgramDetail getStudyProgram(long id) {
 		return toDetail(requireProgram(id));
 	}
@@ -122,7 +122,6 @@ public class StudyProgramService {
 		return toDetail(program);
 	}
 
-	@Transactional(readOnly = true)
 	public StudyProgramCoursesResponse getProgramCourses(long id) {
 		StudyProgram program = requireProgram(id);
 		return new StudyProgramCoursesResponse(program.getVersion(),
