@@ -142,4 +142,26 @@ class OpenApiDocsTest {
                 .andExpect(jsonPath("$.components.schemas.HealthResponse.properties.status").exists())
                 .andExpect(jsonPath("$.components.schemas.HealthResponse.properties.timestamp").exists());
     }
+
+    @Test
+    @DisplayName("Paginated responses document the element type (SF-57)")
+    void pageResponsesKeepElementType() throws Exception {
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath(
+                        "$.paths['/api/v1/teachers'].get.responses['200'].content['application/json'].schema['$ref']",
+                        is("#/components/schemas/PageResponseTeacherListItem")))
+                .andExpect(jsonPath(
+                        "$.components.schemas.PageResponseTeacherListItem.properties.content.items['$ref']",
+                        is("#/components/schemas/TeacherListItem")))
+                .andExpect(jsonPath(
+                        "$.components.schemas.PageResponseCourseListItem.properties.content.items['$ref']",
+                        is("#/components/schemas/CourseListItem")))
+                .andExpect(jsonPath(
+                        "$.components.schemas.PageResponseStudyProgramListItem.properties.content.items['$ref']",
+                        is("#/components/schemas/StudyProgramListItem")))
+                .andExpect(jsonPath(
+                        "$.components.schemas.PageResponseTeacherWorkloadListItem.properties.content.items['$ref']",
+                        is("#/components/schemas/TeacherWorkloadListItem")));
+    }
 }

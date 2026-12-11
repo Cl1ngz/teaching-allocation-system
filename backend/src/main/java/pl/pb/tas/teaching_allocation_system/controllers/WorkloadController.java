@@ -241,8 +241,8 @@ public class WorkloadController {
 					+ "Fixed order: last name, first name, id. One aggregating query, no query per teacher.")
 	@ApiResponses({
 			@ApiResponse(responseCode = "200", description = "One page of the workload list",
+					useReturnTypeSchema = true,
 					content = @Content(mediaType = "application/json",
-							schema = @Schema(implementation = PageResponse.class),
 							examples = @ExampleObject(value = WORKLOAD_LIST_EXAMPLE))),
 			@ApiResponse(responseCode = "400",
 					description = "Unknown status or variant, malformed parameter (MALFORMED_REQUEST), "
