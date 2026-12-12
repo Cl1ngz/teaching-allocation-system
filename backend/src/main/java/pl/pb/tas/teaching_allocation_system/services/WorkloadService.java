@@ -4,7 +4,6 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
@@ -134,9 +133,7 @@ public class WorkloadService {
 
 	/** Unit of the PRIMARY employment in force on the day (the oldest one if data overlaps). */
 	private Optional<OrganizationalUnit> currentPrimaryUnit(long teacherId, LocalDate today) {
-		return employmentRepository.findByTeacherIdAndEmploymentType(teacherId, EmploymentType.PRIMARY).stream()
-				.filter(e -> e.isActiveOn(today))
-				.min(Comparator.comparing(Employment::getId))
+		return employmentRepository.findActiveOn(teacherId, EmploymentType.PRIMARY, today)
 				.map(Employment::getUnit);
 	}
 

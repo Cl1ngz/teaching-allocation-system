@@ -71,12 +71,11 @@ public class AcademicYearService {
                     "The semester must lie within the academic year.");
         }
 
-        List<Semester> existing = semesterRepository.findByAcademicYearIdOrderByStartDateAsc(academicYearId);
-        for (Semester other : existing) {
-            if (other.getTerm() == request.term()) {
-                throw conflict("The academic year already has a semester of this term.");
-            }
+        if (semesterRepository.existsByAcademicYearIdAndTerm(academicYearId, request.term())) {
+            throw conflict("The academic year already has a semester of this term.");
         }
+        // At most one other semester is left here (the other term), needed for the date checks below.
+        List<Semester> existing = semesterRepository.findByAcademicYearIdOrderByStartDateAsc(academicYearId);
         for (Semester other : existing) {
             boolean overlaps = !request.endDate().isBefore(other.getStartDate())
                     && !request.startDate().isAfter(other.getEndDate());

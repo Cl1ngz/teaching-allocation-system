@@ -5,11 +5,15 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.List;
 
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.PersistenceContext;
 
+import org.hibernate.SessionFactory;
+import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -61,7 +65,7 @@ import static org.assertj.core.api.Assertions.tuple;
  * relative assertions, so the dev sample data (when the dev profile is on) does
  * not change the result. Requires Docker; without it the class is skipped.
  */
-@SpringBootTest
+@SpringBootTest(properties = "spring.jpa.properties.hibernate.generate_statistics=true")
 @Testcontainers(disabledWithoutDocker = true)
 @Transactional
 class PensumServiceIntegrationTest {
@@ -92,6 +96,8 @@ class PensumServiceIntegrationTest {
 	@Autowired private DutyTypeRepository dutyTypeRepository;
 	@Autowired private TeacherDutyRepository dutyRepository;
 	@Autowired private TeacherPensumRepository pensumRepository;
+
+	@Autowired private EntityManagerFactory entityManagerFactory;
 
 	@PersistenceContext
 	private EntityManager entityManager;
@@ -202,6 +208,57 @@ class PensumServiceIntegrationTest {
 		assertThat(pensumRepository.findByTeacherIdAndAcademicYearId(fullTime.getId(), year.getId())).isPresent();
 		assertThat(pensumRepository.findByTeacherIdAndAcademicYearId(positionChange.getId(), year.getId())).isPresent();
 		assertThat(pensumRepository.findByTeacherIdAndAcademicYearId(withoutEmployment.getId(), year.getId())).isEmpty();
+	}
+
+	@Test
+	@DisplayName("Whole year: the query count does not grow with the number of teachers; results match per teacher")
+	void yearRecalculationQueryCountDoesNotScale() {
+		Statistics statistics = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
+		statistics.clear();
+		pensumService.recalculateYear(year.getId());
+		long queriesBefore = statistics.getPrepareStatementCount();
+		flushAndClear();
+
+		// Five more teachers, each with an employment and a duty reduction.
+		AcademicDegree doctor = degreeRepository.findByCode("DR").orElseThrow();
+		DutyType dean = dutyTypeRepository.findByCode("SF40-DEAN").orElseThrow();
+		List<Long> added = new ArrayList<>();
+		for (int i = 0; i < 5; i++) {
+			Teacher teacher = teacherRepository.save(new Teacher(doctor, "Nauczyciel" + i, "Pensum-Test",
+					"n" + i + ".sf61@test.example"));
+			employmentRepository.save(new Employment(teacher, unitRepository.getReferenceById(unit.getId()),
+					positionRepository.getReferenceById(adjunct.getId()), EmployeeGroup.RESEARCH_TEACHING,
+					EmploymentType.PRIMARY, new BigDecimal("0.50"), LocalDate.of(2040, 10, 1), null));
+			dutyRepository.save(new TeacherDuty(teacher, yearRepository.getReferenceById(year.getId()), dean,
+					new BigDecimal("10.00")));
+			added.add(teacher.getId());
+		}
+		flushAndClear();
+
+		statistics.clear();
+		PensumRecalculationResult result = pensumService.recalculateYear(year.getId());
+		long queriesAfter = statistics.getPrepareStatementCount();
+		flushAndClear();
+
+		// The snapshots are written by one JDBC statement outside these statistics; the reads are counted.
+		assertThat(queriesAfter).isEqualTo(queriesBefore);
+		assertThat(result.recalculatedCount()).isGreaterThanOrEqualTo(7);
+
+		// The bulk run gives the same totals as the per-teacher calculation, so no snapshot is stale;
+		// the earlier rows were overwritten, not duplicated.
+		for (Long teacherId : added) {
+			TeacherPensumResponse pensum = pensumService.getPensum(teacherId, year.getId());
+			assertThat(pensum.stale()).isFalse();
+			assertThat(pensum.baseHours()).isEqualByComparingTo("120.00");
+			assertThat(pensum.effectiveHours()).isEqualByComparingTo("110.00");
+			assertThat(pensum.calculatedAt()).isEqualTo(NOW);
+		}
+		assertThat(pensumService.getPensum(fullTime.getId(), year.getId()).stale()).isFalse();
+		assertThat(pensumService.getPensum(positionChange.getId(), year.getId()).stale()).isFalse();
+		assertThat(pensumRepository.findAll().stream()
+				.filter(p -> p.getTeacher().getId().equals(fullTime.getId())
+						&& p.getAcademicYear().getId().equals(year.getId()))
+				.count()).isEqualTo(1);
 	}
 
 	@Test

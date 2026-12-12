@@ -24,6 +24,7 @@ import pl.pb.tas.teaching_allocation_system.repositories.TeacherDutyRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.TeacherPensumRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.TeacherSpecializationRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.TeachingAssignmentRepository;
+import pl.pb.tas.teaching_allocation_system.repositories.PensumSnapshotRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.WorkloadRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.PensumRuleRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.EmploymentRepository;
@@ -107,4 +108,8 @@ class TeachingAllocationSystemApplicationTests {
 	// JDBC repository of WorkloadService (SF-44); no DataSource in the "test" profile.
 	@MockitoBean
 	private WorkloadRepository workloadRepository;
+
+	// JDBC repository of PensumService (SF-61); no DataSource in the "test" profile.
+	@MockitoBean
+	private PensumSnapshotRepository pensumSnapshotRepository;
 }

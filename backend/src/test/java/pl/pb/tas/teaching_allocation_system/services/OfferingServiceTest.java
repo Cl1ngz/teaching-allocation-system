@@ -128,12 +128,16 @@ class OfferingServiceTest {
 	}
 
 	@Test
-	@DisplayName("The list carries the assignment cover and applies the unit and status filters")
+	@DisplayName("The list carries the assignment cover and passes the unit and status filters to the query")
 	void listShowsAssignmentCoverAndFilters() {
 		when(semesterRepository.findById(1L)).thenReturn(Optional.of(semester(1L)));
-		when(offeringRepository.findWithCourseBySemesterId(1L)).thenReturn(List.of(
-				offering(3L, 7L, 5L, OfferingStatus.PLANNED),
-				offering(8L, 9L, 9L, OfferingStatus.OPEN)));
+		CourseOffering planned = offering(3L, 7L, 5L, OfferingStatus.PLANNED);
+		CourseOffering open = offering(8L, 9L, 9L, OfferingStatus.OPEN);
+		// The unit and status filters run in the database query (SF-62); the stubs stand for its results.
+		when(offeringRepository.findWithCourseBySemesterId(1L, null, null)).thenReturn(List.of(planned, open));
+		when(offeringRepository.findWithCourseBySemesterId(1L, 5L, null)).thenReturn(List.of(planned));
+		when(offeringRepository.findWithCourseBySemesterId(1L, null, OfferingStatus.OPEN)).thenReturn(List.of(open));
+		when(offeringRepository.findWithCourseBySemesterId(1L, 9L, OfferingStatus.PLANNED)).thenReturn(List.of());
 		when(classGroupRepository.findGroupRowsByOfferingIds(anyCollection())).thenReturn(List.of(
 				new TestGroupRow(11L, 3L, HOURS_30), new TestGroupRow(12L, 3L, HOURS_15)));
 		when(assignmentRepository.sumSharesByOfferingIds(anyCollection(), eq(AssignmentStatus.CANCELLED)))
