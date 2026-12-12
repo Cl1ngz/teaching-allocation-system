@@ -4,7 +4,10 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import org.springframework.stereotype.Service;
@@ -21,10 +24,13 @@ import pl.pb.tas.teaching_allocation_system.models.entities.PensumRule;
 import pl.pb.tas.teaching_allocation_system.models.entities.Teacher;
 import pl.pb.tas.teaching_allocation_system.models.entities.TeacherDuty;
 import pl.pb.tas.teaching_allocation_system.models.entities.TeacherPensum;
+import pl.pb.tas.teaching_allocation_system.models.enums.EmployeeGroup;
+import pl.pb.tas.teaching_allocation_system.models.enums.EmploymentType;
 import pl.pb.tas.teaching_allocation_system.models.enums.PensumWarningType;
 import pl.pb.tas.teaching_allocation_system.repositories.AcademicYearRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.EmploymentRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.PensumRuleRepository;
+import pl.pb.tas.teaching_allocation_system.repositories.PensumSnapshotRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.TeacherDutyRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.TeacherPensumRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.TeacherRepository;
@@ -33,6 +39,10 @@ import pl.pb.tas.teaching_allocation_system.services.PensumCalculator.Employment
 /**
  * Yearly pensum of teachers (SF-40): calculation from employments, pensum rules and duty
  * reductions, saved as a snapshot in teacher_pensums (one row per teacher and year).
+ *
+ * <p>The whole-year recalculation runs a fixed number of queries whatever the number of
+ * teachers (SF-61): employments, pensum rules and duty reductions are each loaded once,
+ * and all snapshots are written in one statement.</p>
  */
 @Service
 @Transactional(readOnly = true)
@@ -44,6 +54,7 @@ public class PensumService {
 	private final PensumRuleRepository pensumRuleRepository;
 	private final TeacherDutyRepository teacherDutyRepository;
 	private final TeacherPensumRepository teacherPensumRepository;
+	private final PensumSnapshotRepository pensumSnapshotRepository;
 	private final Clock clock;
 
 	public PensumService(TeacherRepository teacherRepository,
@@ -52,6 +63,7 @@ public class PensumService {
 			PensumRuleRepository pensumRuleRepository,
 			TeacherDutyRepository teacherDutyRepository,
 			TeacherPensumRepository teacherPensumRepository,
+			PensumSnapshotRepository pensumSnapshotRepository,
 			Clock clock) {
 		this.teacherRepository = teacherRepository;
 		this.academicYearRepository = academicYearRepository;
@@ -59,6 +71,7 @@ public class PensumService {
 		this.pensumRuleRepository = pensumRuleRepository;
 		this.teacherDutyRepository = teacherDutyRepository;
 		this.teacherPensumRepository = teacherPensumRepository;
+		this.pensumSnapshotRepository = pensumSnapshotRepository;
 		this.clock = clock;
 	}
 
@@ -70,19 +83,34 @@ public class PensumService {
 	public PensumRecalculationResult recalculateYear(long academicYearId) {
 		AcademicYear year = requireYear(academicYearId);
 		List<PensumWarning> warnings = new ArrayList<>();
-		int recalculated = 0;
+		List<PensumSnapshotRepository.Row> rows = new ArrayList<>();
+
+		Map<Long, List<Employment>> employmentsByTeacher = new LinkedHashMap<>();
+		for (Employment employment : employmentRepository.findOverlappingForActiveTeachers(
+				year.getStartDate(), year.getEndDate())) {
+			employmentsByTeacher.computeIfAbsent(employment.getTeacher().getId(), key -> new ArrayList<>())
+					.add(employment);
+		}
+		RuleBook rules = loadRules(year);
+		Map<Long, BigDecimal> reductionsByTeacher = new HashMap<>();
+		for (TeacherDutyRepository.TeacherReduction reduction
+				: teacherDutyRepository.sumReductionsByTeacher(year.getId())) {
+			reductionsByTeacher.put(reduction.getTeacherId(), reduction.getReductionHours());
+		}
 
 		for (Teacher teacher : teacherRepository.findByActiveTrueOrderByIdAsc()) {
-			Optional<PensumCalculator.Result> result = calculate(teacher.getId(), year);
-			if (result.isEmpty()) {
+			List<Employment> employments = employmentsByTeacher.getOrDefault(teacher.getId(), List.of());
+			if (employments.isEmpty()) {
 				warnings.add(noEmploymentWarning(teacher.getId(), year));
 				continue;
 			}
-			saveSnapshot(teacher, year, result.get());
-			warnings.addAll(result.get().warnings());
-			recalculated++;
+			PensumCalculator.Result result = calculate(teacher.getId(), year, employments, rules,
+					reductionsByTeacher.getOrDefault(teacher.getId(), BigDecimal.ZERO));
+			rows.add(new PensumSnapshotRepository.Row(teacher.getId(), result.baseHours(), result.reductionHours()));
+			warnings.addAll(result.warnings());
 		}
-		return new PensumRecalculationResult(year.getId(), year.getLabel(), recalculated, List.copyOf(warnings));
+		pensumSnapshotRepository.upsertAll(year.getId(), rows, clock.instant());
+		return new PensumRecalculationResult(year.getId(), year.getLabel(), rows.size(), List.copyOf(warnings));
 	}
 
 	/** Recalculates one teacher; 409 when the teacher has no employment in the year. */
@@ -131,32 +159,64 @@ public class PensumService {
 		return toResponse(snapshot, year, breakdown, stale);
 	}
 
-	/** Empty when the teacher has no employment overlapping the year. */
+	/** One teacher: empty when the teacher has no employment overlapping the year. */
 	private Optional<PensumCalculator.Result> calculate(Long teacherId, AcademicYear year) {
 		List<Employment> employments = employmentRepository.findOverlapping(
 				teacherId, year.getStartDate(), year.getEndDate());
 		if (employments.isEmpty()) {
 			return Optional.empty();
 		}
-		List<EmploymentRule> withRules = employments.stream()
-				.map(employment -> withRule(employment, year))
-				.toList();
 		BigDecimal reductions = teacherDutyRepository.findByTeacherIdAndAcademicYearId(teacherId, year.getId())
 				.stream()
 				.map(TeacherDuty::getReductionHours)
 				.reduce(BigDecimal.ZERO, BigDecimal::add);
-		return Optional.of(PensumCalculator.calculate(
-				teacherId, year.getStartDate(), year.getEndDate(), withRules, reductions));
+		return Optional.of(calculate(teacherId, year, employments, loadRules(year), reductions));
 	}
 
-	private EmploymentRule withRule(Employment employment, AcademicYear year) {
-		LocalDate ruleDate = PensumCalculator.ruleDate(year.getStartDate(), employment);
-		PensumRule rule = pensumRuleRepository.findInForce(
-				employment.getPosition().getId(),
-				employment.getEmployeeGroup(),
-				employment.getEmploymentType(),
-				ruleDate).orElse(null);
-		return new EmploymentRule(employment, rule, ruleDate);
+	private static PensumCalculator.Result calculate(Long teacherId, AcademicYear year, List<Employment> employments,
+			RuleBook rules, BigDecimal reductions) {
+		List<EmploymentRule> withRules = employments.stream()
+				.map(employment -> {
+					LocalDate ruleDate = PensumCalculator.ruleDate(year.getStartDate(), employment);
+					return new EmploymentRule(employment, rules.inForce(employment, ruleDate), ruleDate);
+				})
+				.toList();
+		return PensumCalculator.calculate(teacherId, year.getStartDate(), year.getEndDate(), withRules, reductions);
+	}
+
+	/** Every rule in force during the year, loaded with one query (SF-61). */
+	private RuleBook loadRules(AcademicYear year) {
+		return new RuleBook(pensumRuleRepository.findInForceDuring(year.getStartDate(), year.getEndDate()));
+	}
+
+	/**
+	 * Pensum rules of one year grouped by position, employee group and employment type. Periods
+	 * of one combination do not overlap (V12), so at most one rule is in force on a given day.
+	 */
+	private static final class RuleBook {
+
+		private record Key(Long positionId, EmployeeGroup employeeGroup, EmploymentType employmentType) {
+		}
+
+		private final Map<Key, List<PensumRule>> rules = new HashMap<>();
+
+		RuleBook(List<PensumRule> loaded) {
+			for (PensumRule rule : loaded) {
+				Key key = new Key(rule.getPosition().getId(), rule.getEmployeeGroup(), rule.getEmploymentType());
+				rules.computeIfAbsent(key, ignored -> new ArrayList<>()).add(rule);
+			}
+		}
+
+		/** Rule in force on the given day for the employment, or null when there is none. */
+		PensumRule inForce(Employment employment, LocalDate date) {
+			Key key = new Key(employment.getPosition().getId(), employment.getEmployeeGroup(),
+					employment.getEmploymentType());
+			return rules.getOrDefault(key, List.of()).stream()
+					.filter(rule -> !rule.getValidFrom().isAfter(date)
+							&& (rule.getValidTo() == null || !rule.getValidTo().isBefore(date)))
+					.findFirst()
+					.orElse(null);
+		}
 	}
 
 	/** Insert or update of the single row for the teacher and year; effective_hours is read back after flush. */

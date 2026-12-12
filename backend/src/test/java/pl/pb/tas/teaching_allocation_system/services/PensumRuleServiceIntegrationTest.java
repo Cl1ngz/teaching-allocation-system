@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.transaction.annotation.Transactional;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -21,9 +22,11 @@ import pl.pb.tas.teaching_allocation_system.exceptions.ErrorCode;
 import pl.pb.tas.teaching_allocation_system.models.ClosePensumRuleRequest;
 import pl.pb.tas.teaching_allocation_system.models.CreatePensumRuleRequest;
 import pl.pb.tas.teaching_allocation_system.models.PensumRuleResponse;
+import pl.pb.tas.teaching_allocation_system.models.entities.PensumRule;
 import pl.pb.tas.teaching_allocation_system.models.entities.Position;
 import pl.pb.tas.teaching_allocation_system.models.enums.EmployeeGroup;
 import pl.pb.tas.teaching_allocation_system.models.enums.EmploymentType;
+import pl.pb.tas.teaching_allocation_system.repositories.PensumRuleRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.PositionRepository;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -47,6 +50,9 @@ class PensumRuleServiceIntegrationTest {
 
     @Autowired
     private PositionRepository positionRepository;
+
+    @Autowired
+    private PensumRuleRepository pensumRuleRepository;
 
     private Position position(String code) {
         return positionRepository.findByCode(code).orElseThrow();
@@ -175,5 +181,16 @@ class PensumRuleServiceIntegrationTest {
         List<PensumRuleResponse> found = service.getRules(date, pos.getId(), group, type);
         assertThat(found).hasSize(1);
         assertThat(found.getFirst().annualHours()).isEqualByComparingTo(expectedHours);
+    }
+
+    @Test
+    @DisplayName("The database rejects an overlapping rule written past the service (V12)")
+    void databaseRejectsOverlappingRule() {
+        // V10 seeds an open-ended ADIUNKT / RESEARCH_TEACHING / PRIMARY rule.
+        assertThatThrownBy(() -> pensumRuleRepository.saveAndFlush(new PensumRule(position("ADIUNKT"),
+                EmployeeGroup.RESEARCH_TEACHING, EmploymentType.PRIMARY,
+                new BigDecimal("210.00"), LocalDate.of(2030, 10, 1), null)))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("ex_pensum_rules_no_overlap");
     }
 }

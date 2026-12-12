@@ -34,6 +34,7 @@ import pl.pb.tas.teaching_allocation_system.models.enums.UnitType;
 import pl.pb.tas.teaching_allocation_system.repositories.AcademicYearRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.EmploymentRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.PensumRuleRepository;
+import pl.pb.tas.teaching_allocation_system.repositories.PensumSnapshotRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.TeacherDutyRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.TeacherPensumRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.TeacherRepository;
@@ -61,8 +62,10 @@ class PensumServiceTest {
 	private final PensumRuleRepository pensumRuleRepository = mock(PensumRuleRepository.class);
 	private final TeacherDutyRepository teacherDutyRepository = mock(TeacherDutyRepository.class);
 	private final TeacherPensumRepository teacherPensumRepository = mock(TeacherPensumRepository.class);
+	private final PensumSnapshotRepository pensumSnapshotRepository = mock(PensumSnapshotRepository.class);
 	private final PensumService service = new PensumService(teacherRepository, academicYearRepository,
-			employmentRepository, pensumRuleRepository, teacherDutyRepository, teacherPensumRepository, FIXED_CLOCK);
+			employmentRepository, pensumRuleRepository, teacherDutyRepository, teacherPensumRepository,
+			pensumSnapshotRepository, FIXED_CLOCK);
 
 	private final AcademicYear year = withId(
 			new AcademicYear("2026/2027", LocalDate.of(2026, 10, 1), LocalDate.of(2027, 9, 30)), YEAR_ID);
@@ -74,8 +77,9 @@ class PensumServiceTest {
 		when(academicYearRepository.findById(YEAR_ID)).thenReturn(Optional.of(year));
 		when(teacherDutyRepository.findByTeacherIdAndAcademicYearId(anyLong(), eq(YEAR_ID))).thenReturn(List.of());
 		when(teacherPensumRepository.saveAndFlush(any(TeacherPensum.class))).thenAnswer(inv -> inv.getArgument(0));
-		when(pensumRuleRepository.findInForce(eq(4L), eq(EmployeeGroup.RESEARCH_TEACHING), eq(EmploymentType.PRIMARY),
-				any(LocalDate.class))).thenReturn(Optional.of(rule("240.00")));
+		// Only ADIUNKT RESEARCH_TEACHING PRIMARY has a rule; the TEACHING group has none.
+		when(pensumRuleRepository.findInForceDuring(year.getStartDate(), year.getEndDate()))
+				.thenReturn(List.of(rule("240.00")));
 	}
 
 	@Test
@@ -121,12 +125,11 @@ class PensumServiceTest {
 		Teacher noRule = teacher(2L);
 		Teacher noEmployment = teacher(3L);
 		when(teacherRepository.findByActiveTrueOrderByIdAsc()).thenReturn(List.of(ok, noRule, noEmployment));
-		givenEmployments(ok, employment(ok, EmployeeGroup.RESEARCH_TEACHING));
-		// No rule is stubbed for the TEACHING group.
-		givenEmployments(noRule, employment(noRule, EmployeeGroup.TEACHING));
-		givenEmployments(noEmployment);
-		when(teacherPensumRepository.findByTeacherIdAndAcademicYearId(anyLong(), eq(YEAR_ID)))
-				.thenReturn(Optional.empty());
+		when(employmentRepository.findOverlappingForActiveTeachers(year.getStartDate(), year.getEndDate()))
+				.thenReturn(List.of(employment(ok, EmployeeGroup.RESEARCH_TEACHING),
+						employment(noRule, EmployeeGroup.TEACHING)));
+		when(teacherDutyRepository.sumReductionsByTeacher(YEAR_ID))
+				.thenReturn(List.of(reduction(1L, "30.00")));
 
 		PensumRecalculationResult result = service.recalculateYear(YEAR_ID);
 
@@ -136,6 +139,12 @@ class PensumServiceTest {
 				.containsExactly(
 						tuple(2L, PensumWarningType.NO_PENSUM_RULE),
 						tuple(3L, PensumWarningType.NO_EMPLOYMENT));
+		// All snapshots in one write with the Clock time; nothing per teacher.
+		verify(pensumSnapshotRepository).upsertAll(YEAR_ID, List.of(
+				new PensumSnapshotRepository.Row(1L, new BigDecimal("240.00"), new BigDecimal("30.00")),
+				new PensumSnapshotRepository.Row(2L, new BigDecimal("0.00"), new BigDecimal("0.00"))), NOW);
+		verify(teacherPensumRepository, never()).saveAndFlush(any(TeacherPensum.class));
+		verify(employmentRepository, never()).findOverlapping(anyLong(), any(), any());
 	}
 
 	@Test
@@ -216,5 +225,20 @@ class PensumServiceTest {
 	private static <T> T withId(T entity, Long id) {
 		ReflectionTestUtils.setField(entity, "id", id);
 		return entity;
+	}
+
+	private static TeacherDutyRepository.TeacherReduction reduction(Long teacherId, String hours) {
+		return new TeacherDutyRepository.TeacherReduction() {
+
+			@Override
+			public Long getTeacherId() {
+				return teacherId;
+			}
+
+			@Override
+			public BigDecimal getReductionHours() {
+				return new BigDecimal(hours);
+			}
+		};
 	}
 }

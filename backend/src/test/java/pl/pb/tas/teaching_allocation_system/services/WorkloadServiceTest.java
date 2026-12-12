@@ -107,13 +107,10 @@ class WorkloadServiceTest {
 		when(pensumRepository.findByTeacherIdAndAcademicYearId(7L, YEAR_ID)).thenReturn(Optional.of(pensum));
 
 		Position adjunct = new Position("ADIUNKT", "adiunkt");
-		Employment ended = withId(new Employment(teacher, withId(new OrganizationalUnit(UnitType.FACULTY, "Stary", null), 2L),
-				adjunct, EmployeeGroup.RESEARCH_TEACHING, EmploymentType.PRIMARY, BigDecimal.ONE,
-				LocalDate.of(2015, 10, 1), LocalDate.of(2020, 9, 30)), 1L);
 		Employment current = withId(new Employment(teacher, unit, adjunct, EmployeeGroup.RESEARCH_TEACHING,
 				EmploymentType.PRIMARY, BigDecimal.ONE, LocalDate.of(2020, 10, 1), null), 2L);
-		when(employmentRepository.findByTeacherIdAndEmploymentType(7L, EmploymentType.PRIMARY))
-				.thenReturn(List.of(ended, current));
+		// The database picks the PRIMARY employment in force today (Clock date).
+		when(employmentRepository.findActiveOn(7L, EmploymentType.PRIMARY, TODAY)).thenReturn(Optional.of(current));
 
 		TeacherWorkloadResponse response = service.getTeacherWorkload(7L, YEAR_ID);
 
