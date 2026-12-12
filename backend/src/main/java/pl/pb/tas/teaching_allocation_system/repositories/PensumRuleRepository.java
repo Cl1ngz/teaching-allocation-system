@@ -1,6 +1,7 @@
 package pl.pb.tas.teaching_allocation_system.repositories;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -14,19 +15,18 @@ import pl.pb.tas.teaching_allocation_system.models.enums.EmploymentType;
 
 public interface PensumRuleRepository extends JpaRepository<PensumRule, Long>, JpaSpecificationExecutor<PensumRule> {
 
-	/** Rule in force on the given day for a position, staff group and employment type. */
+	/**
+	 * Rules in force on at least one day of [start, end] (borders included). The pensum
+	 * calculation loads them once per run and picks the rule for each employment in memory
+	 * instead of one query per employment (SF-61).
+	 */
 	@Query("""
 			select r from PensumRule r
-			where r.position.id = :positionId
-				and r.employeeGroup = :employeeGroup
-				and r.employmentType = :employmentType
-				and r.validFrom <= :date
-				and (r.validTo is null or r.validTo >= :date)
+			where r.validFrom <= :end
+				and (r.validTo is null or r.validTo >= :start)
+			order by r.validFrom, r.id
 			""")
-	Optional<PensumRule> findInForce(@Param("positionId") Long positionId,
-			@Param("employeeGroup") EmployeeGroup employeeGroup,
-			@Param("employmentType") EmploymentType employmentType,
-			@Param("date") LocalDate date);
+	List<PensumRule> findInForceDuring(@Param("start") LocalDate start, @Param("end") LocalDate end);
 
 	/**
 	 * Whether a rule for the position, employee group and employment type overlaps
