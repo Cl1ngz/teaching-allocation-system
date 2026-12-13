@@ -14,7 +14,6 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import pl.pb.tas.teaching_allocation_system.exceptions.ApplicationException;
 import pl.pb.tas.teaching_allocation_system.exceptions.ErrorCode;
@@ -45,6 +44,7 @@ import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static pl.pb.tas.teaching_allocation_system.TestHelper.setId;
 
 class TeacherServiceTest {
 
@@ -134,7 +134,7 @@ class TeacherServiceTest {
 		when(repository.findByUsosId("USOS-1")).thenReturn(Optional.empty());
 		when(repository.save(any(Teacher.class))).thenAnswer(inv -> {
 			Teacher t = inv.getArgument(0);
-			ReflectionTestUtils.setField(t, "id", 42L);
+			setId(t, 42L);
 			return t;
 		});
 
@@ -172,7 +172,7 @@ class TeacherServiceTest {
 	void rejectsDuplicateEmailCaseInsensitively() {
 		AcademicDegree degree = degree(2L, "DR", "doktor", 20);
 		Teacher existing = new Teacher(degree, "Anna", "Nowak", "jan@pb.edu.pl");
-		ReflectionTestUtils.setField(existing, "id", 10L);
+		setId(existing, 10L);
 
 		when(degreeRepository.findById(2L)).thenReturn(Optional.of(degree));
 		when(repository.findByEmailIgnoreCase("jan@pb.edu.pl")).thenReturn(Optional.of(existing));
@@ -188,22 +188,22 @@ class TeacherServiceTest {
 	void getTeacherIncludesCurrentPrimaryAndEmploymentHistory() {
 		AcademicDegree degree = degree(2L, "DR", "doktor", 20);
 		Teacher teacher = new Teacher(degree, "Jan", "Kowalski", "jan@pb.edu.pl");
-		ReflectionTestUtils.setField(teacher, "id", 7L);
+		setId(teacher, 7L);
 
 		OrganizationalUnit unit = new OrganizationalUnit(UnitType.DEPARTMENT, "Katedra", null);
-		ReflectionTestUtils.setField(unit, "id", 3L);
+		setId(unit, 3L);
 		Position position = new Position("ADIUNKT", "adiunkt");
-		ReflectionTestUtils.setField(position, "id", 4L);
+		setId(position, 4L);
 
 		Employment currentPrimary = new Employment(
 				teacher, unit, position, EmployeeGroup.RESEARCH_TEACHING, EmploymentType.PRIMARY,
 				new BigDecimal("1.00"), LocalDate.of(2020, 10, 1), null);
-		ReflectionTestUtils.setField(currentPrimary, "id", 100L);
+		setId(currentPrimary, 100L);
 
 		Employment endedPrimary = new Employment(
 				teacher, unit, position, EmployeeGroup.TEACHING, EmploymentType.PRIMARY,
 				new BigDecimal("1.00"), LocalDate.of(2015, 10, 1), LocalDate.of(2020, 9, 30));
-		ReflectionTestUtils.setField(endedPrimary, "id", 99L);
+		setId(endedPrimary, 99L);
 
 		when(repository.findWithDegreeById(7L)).thenReturn(Optional.of(teacher));
 		when(employmentRepository.findByTeacherIdOrderByValidFromDesc(7L))
@@ -224,7 +224,7 @@ class TeacherServiceTest {
 		AcademicDegree dr = degree(2L, "DR", "doktor", 20);
 		AcademicDegree drHab = degree(3L, "DR_HAB", "doktor habilitowany", 30);
 		Teacher teacher = new Teacher(dr, "Jan", "Kowalski", "jan@pb.edu.pl");
-		ReflectionTestUtils.setField(teacher, "id", 7L);
+		setId(teacher, 7L);
 
 		when(repository.findWithDegreeById(7L)).thenReturn(Optional.of(teacher));
 		when(degreeRepository.findById(3L)).thenReturn(Optional.of(drHab));
@@ -252,7 +252,7 @@ class TeacherServiceTest {
 
 	private static AcademicDegree degree(Long id, String code, String name, int rank) {
 		AcademicDegree d = new AcademicDegree(code, name, rank);
-		ReflectionTestUtils.setField(d, "id", id);
+		setId(d, id);
 		return d;
 	}
 }

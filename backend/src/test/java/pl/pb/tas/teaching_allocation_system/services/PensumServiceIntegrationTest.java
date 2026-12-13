@@ -12,7 +12,6 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.PersistenceContext;
 
-import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -57,6 +56,8 @@ import pl.pb.tas.teaching_allocation_system.repositories.TeacherRepository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
+import static pl.pb.tas.teaching_allocation_system.TestHelper.flushAndClear;
+import static pl.pb.tas.teaching_allocation_system.TestHelper.statistics;
 
 /**
  * Pensum calculation against real PostgreSQL: rules from migration V10, the
@@ -139,7 +140,7 @@ class PensumServiceIntegrationTest {
 				new DutyType("SF40-DEAN", "Prodziekan (test)", DutyCategory.ADMINISTRATIVE, new BigDecimal("30.00")));
 		dutyRepository.save(new TeacherDuty(fullTime, year, dean, new BigDecimal("30.00")));
 
-		flushAndClear();
+		flushAndClear(entityManager);
 	}
 
 	@Test
@@ -173,16 +174,16 @@ class PensumServiceIntegrationTest {
 	@DisplayName("Recalculating again overwrites the snapshot: still one row for the teacher and year")
 	void recalculationKeepsOneRow() {
 		pensumService.recalculateTeacher(fullTime.getId(), year.getId());
-		flushAndClear();
+		flushAndClear(entityManager);
 
 		// Reduction grows from 30 to 50 h before the second run.
 		DutyType dean = dutyTypeRepository.findByCode("SF40-DEAN").orElseThrow();
 		dutyRepository.save(new TeacherDuty(teacherRepository.getReferenceById(fullTime.getId()),
 				yearRepository.getReferenceById(year.getId()), dean, new BigDecimal("20.00")));
-		flushAndClear();
+		flushAndClear(entityManager);
 
 		TeacherPensumResponse second = pensumService.recalculateTeacher(fullTime.getId(), year.getId());
-		flushAndClear();
+		flushAndClear(entityManager);
 
 		long rows = pensumRepository.findAll().stream()
 				.filter(p -> p.getTeacher().getId().equals(fullTime.getId())
@@ -199,7 +200,7 @@ class PensumServiceIntegrationTest {
 	@DisplayName("Whole year: teacher without employment is skipped with a warning, the others are saved")
 	void recalculatesWholeYear() {
 		PensumRecalculationResult result = pensumService.recalculateYear(year.getId());
-		flushAndClear();
+		flushAndClear(entityManager);
 
 		assertThat(result.recalculatedCount()).isGreaterThanOrEqualTo(2);
 		assertThat(result.warnings())
@@ -213,11 +214,11 @@ class PensumServiceIntegrationTest {
 	@Test
 	@DisplayName("Whole year: the query count does not grow with the number of teachers; results match per teacher")
 	void yearRecalculationQueryCountDoesNotScale() {
-		Statistics statistics = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
+		Statistics statistics = statistics(entityManagerFactory);
 		statistics.clear();
 		pensumService.recalculateYear(year.getId());
 		long queriesBefore = statistics.getPrepareStatementCount();
-		flushAndClear();
+		flushAndClear(entityManager);
 
 		// Five more teachers, each with an employment and a duty reduction.
 		AcademicDegree doctor = degreeRepository.findByCode("DR").orElseThrow();
@@ -233,12 +234,12 @@ class PensumServiceIntegrationTest {
 					new BigDecimal("10.00")));
 			added.add(teacher.getId());
 		}
-		flushAndClear();
+		flushAndClear(entityManager);
 
 		statistics.clear();
 		PensumRecalculationResult result = pensumService.recalculateYear(year.getId());
 		long queriesAfter = statistics.getPrepareStatementCount();
-		flushAndClear();
+		flushAndClear(entityManager);
 
 		// The snapshots are written by one JDBC statement outside these statistics; the reads are counted.
 		assertThat(queriesAfter).isEqualTo(queriesBefore);
@@ -265,23 +266,18 @@ class PensumServiceIntegrationTest {
 	@DisplayName("GET shows the snapshot and becomes stale after the employment data changes")
 	void getShowsStaleSnapshot() {
 		pensumService.recalculateTeacher(fullTime.getId(), year.getId());
-		flushAndClear();
+		flushAndClear(entityManager);
 		assertThat(pensumService.getPensum(fullTime.getId(), year.getId()).stale()).isFalse();
 
 		Teacher teacher = teacherRepository.getReferenceById(fullTime.getId());
 		employmentRepository.save(new Employment(teacher, unitRepository.getReferenceById(unit.getId()),
 				positionRepository.getReferenceById(adjunct.getId()), EmployeeGroup.TEACHING,
 				EmploymentType.SECONDARY, new BigDecimal("0.50"), LocalDate.of(2040, 10, 1), null));
-		flushAndClear();
+		flushAndClear(entityManager);
 
 		TeacherPensumResponse response = pensumService.getPensum(fullTime.getId(), year.getId());
 		assertThat(response.stale()).isTrue();
 		assertThat(response.baseHours()).isEqualByComparingTo("240.00");
 		assertThat(response.employments()).hasSize(2);
-	}
-
-	private void flushAndClear() {
-		entityManager.flush();
-		entityManager.clear();
 	}
 }

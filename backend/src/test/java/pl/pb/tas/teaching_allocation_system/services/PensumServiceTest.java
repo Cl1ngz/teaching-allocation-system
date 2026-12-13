@@ -12,7 +12,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import pl.pb.tas.teaching_allocation_system.exceptions.ApplicationException;
 import pl.pb.tas.teaching_allocation_system.exceptions.ErrorCode;
@@ -49,6 +48,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static pl.pb.tas.teaching_allocation_system.TestHelper.withId;
 
 class PensumServiceTest {
 
@@ -220,11 +220,6 @@ class PensumServiceTest {
 	private PensumRule rule(String annualHours) {
 		return new PensumRule(adjunct, EmployeeGroup.RESEARCH_TEACHING, EmploymentType.PRIMARY,
 				new BigDecimal(annualHours), LocalDate.of(2024, 10, 1), null);
-	}
-
-	private static <T> T withId(T entity, Long id) {
-		ReflectionTestUtils.setField(entity, "id", id);
-		return entity;
 	}
 
 	private static TeacherDutyRepository.TeacherReduction reduction(Long teacherId, String hours) {

@@ -5,7 +5,6 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.Sort;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import pl.pb.tas.teaching_allocation_system.exceptions.ApplicationException;
 import pl.pb.tas.teaching_allocation_system.exceptions.ErrorCode;
@@ -29,6 +28,7 @@ import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static pl.pb.tas.teaching_allocation_system.TestHelper.setId;
 
 class SpecializationServiceTest {
 
@@ -46,7 +46,7 @@ class SpecializationServiceTest {
 		when(specializationRepository.findByCodeIgnoreCase("AI")).thenReturn(Optional.empty());
 		when(specializationRepository.saveAndFlush(any(Specialization.class))).thenAnswer(inv -> {
 			Specialization s = inv.getArgument(0);
-			ReflectionTestUtils.setField(s, "id", 1L);
+			setId(s, 1L);
 			return s;
 		});
 
@@ -81,7 +81,7 @@ class SpecializationServiceTest {
 	@Test
 	void replacesTeacherSpecializations() {
 		Teacher teacher = new Teacher(new AcademicDegree("DR", "doktor", 20), "Jan", "Kowalski", "jan@pb.edu.pl");
-		ReflectionTestUtils.setField(teacher, "id", 7L);
+		setId(teacher, 7L);
 		Specialization ai = specialization(1L, "AI", "Sztuczna inteligencja");
 		Specialization db = specialization(2L, "DB", "Bazy danych");
 
@@ -103,7 +103,7 @@ class SpecializationServiceTest {
 	@Test
 	void listsTeacherSpecializations() {
 		Teacher teacher = new Teacher(new AcademicDegree("DR", "doktor", 20), "Jan", "Kowalski", "jan@pb.edu.pl");
-		ReflectionTestUtils.setField(teacher, "id", 7L);
+		setId(teacher, 7L);
 		Specialization ai = specialization(1L, "AI", "Sztuczna inteligencja");
 
 		when(teacherRepository.existsById(7L)).thenReturn(true);
@@ -116,7 +116,7 @@ class SpecializationServiceTest {
 
 	private static Specialization specialization(Long id, String code, String name) {
 		Specialization s = new Specialization(code, name);
-		ReflectionTestUtils.setField(s, "id", id);
+		setId(s, id);
 		return s;
 	}
 }

@@ -51,6 +51,7 @@ import pl.pb.tas.teaching_allocation_system.models.enums.UnitType;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static pl.pb.tas.teaching_allocation_system.TestHelper.flushAndClear;
 
 /**
  * Mapping tests of the key relations of the remaining model areas (SF-18), on
@@ -124,7 +125,7 @@ class ModelMappingTest {
 
         admin = userRepository.save(new AppUser("test-admin"));
 
-        flushAndClear();
+        flushAndClear(entityManager);
     }
 
     @Test
@@ -152,7 +153,7 @@ class ModelMappingTest {
         Specialization databases = specializationRepository.save(new Specialization("TEST-DB", "Bazy danych"));
         StudyProgram informatics = programRepository.save(
                 new StudyProgram(faculty, "TEST-INF", "Informatyka", StudyLevel.BACHELOR));
-        flushAndClear();
+        flushAndClear(entityManager);
 
         Teacher teacher = teacherRepository.findById(kowalski.getId()).orElseThrow();
         Specialization specialization = specializationRepository.findById(databases.getId()).orElseThrow();
@@ -160,7 +161,7 @@ class ModelMappingTest {
         StudyProgram program = programRepository.findById(informatics.getId()).orElseThrow();
         teacherSpecializationRepository.save(new TeacherSpecialization(teacher, specialization, (short) 3));
         courseProgramRepository.save(new CourseProgram(loadedCourse, program, (short) 4, true));
-        flushAndClear();
+        flushAndClear(entityManager);
 
         TeacherSpecialization competence = teacherSpecializationRepository
                 .findById(new TeacherSpecializationId(kowalski.getId(), databases.getId())).orElseThrow();
@@ -181,7 +182,7 @@ class ModelMappingTest {
                 new StudyProgram(faculty, "TEST-INF", "Informatyka", StudyLevel.BACHELOR));
         Course loadedCourse = courseRepository.findById(course.getId()).orElseThrow();
         courseProgramRepository.save(new CourseProgram(loadedCourse, informatics, (short) 4, true));
-        flushAndClear();
+        flushAndClear(entityManager);
 
         long versionBefore = informatics.getVersion();
 
@@ -197,7 +198,7 @@ class ModelMappingTest {
         // Full replace: old rows removed, new row visible through the projection.
         courseProgramRepository.deleteByStudyProgramId(informatics.getId());
         courseProgramRepository.save(new CourseProgram(loadedCourse, informatics, (short) 2, false));
-        flushAndClear();
+        flushAndClear(entityManager);
 
         List<StudyProgramCourseItem> plan = courseProgramRepository
                 .findCourseItemsByStudyProgramId(informatics.getId());
@@ -213,7 +214,7 @@ class ModelMappingTest {
         Specialization databases = specializationRepository.save(new Specialization("TEST-DB", "Bazy danych"));
         Course loadedCourse = courseRepository.findById(course.getId()).orElseThrow();
         loadedCourse.getRequiredSpecializations().add(databases);
-        flushAndClear();
+        flushAndClear(entityManager);
 
         assertThat(courseRepository.findById(course.getId()).orElseThrow().getRequiredSpecializations())
                 .extracting(Specialization::getCode)
@@ -245,7 +246,7 @@ class ModelMappingTest {
                 new BigDecimal("10.00"), requester));
         AssignmentChangeRequest change = changeRequestRepository.save(
                 AssignmentChangeRequest.changeShare(assignment, new BigDecimal("50.00"), requester));
-        flushAndClear();
+        flushAndClear(entityManager);
 
         AssignmentChangeRequest loaded = changeRequestRepository.findById(change.getId()).orElseThrow();
         assertThat(loaded.getChangeType()).isEqualTo(ChangeType.CHANGE_SHARE);
@@ -277,7 +278,7 @@ class ModelMappingTest {
                 teacherRepository.findById(nowak.getId()).orElseThrow(),
                 LocalDate.of(2026, 11, 2), LocalDate.of(2026, 11, 9), new BigDecimal("4.00"),
                 userRepository.findById(admin.getId()).orElseThrow()));
-        flushAndClear();
+        flushAndClear(entityManager);
 
         Substitution loaded = substitutionRepository.findById(substitution.getId()).orElseThrow();
         assertThat(loaded.getAssignment().getTeacher().getId()).isEqualTo(kowalski.getId());
@@ -296,7 +297,7 @@ class ModelMappingTest {
         roleRepository.save(new UserRole(user, RoleType.DEPARTMENT_HEAD, unitRepository.findById(department.getId()).orElseThrow()));
         AuditLog entry = auditLogRepository.save(new AuditLog("teaching_assignments", kowalskiInLab.getId(), "UPDATE",
                 user, "{\"share_percent\": 60}", "{\"share_percent\": 50}"));
-        flushAndClear();
+        flushAndClear(entityManager);
 
         AppUser loaded = userRepository.findByUsername("jan.kowalski").orElseThrow();
         assertThat(loaded.getTeacher().getId()).isEqualTo(kowalski.getId());
@@ -308,10 +309,5 @@ class ModelMappingTest {
         assertThat(loadedEntry.getOldValues()).isEqualTo("{\"share_percent\": 60}");
         assertThat(loadedEntry.getNewValues()).isEqualTo("{\"share_percent\": 50}");
         assertThat(loadedEntry.getChangedBy().getUsername()).isEqualTo("jan.kowalski");
-    }
-
-    private void flushAndClear() {
-        entityManager.flush();
-        entityManager.clear();
     }
 }

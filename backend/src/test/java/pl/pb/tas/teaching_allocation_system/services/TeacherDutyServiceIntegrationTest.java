@@ -38,6 +38,7 @@ import pl.pb.tas.teaching_allocation_system.repositories.OrganizationalUnitRepos
 import pl.pb.tas.teaching_allocation_system.repositories.PositionRepository;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static pl.pb.tas.teaching_allocation_system.TestHelper.flushAndClear;
 
 /**
  * Verifies V11 duty_types seed, default reductionHours and automatic pensum
@@ -112,8 +113,7 @@ class TeacherDutyServiceIntegrationTest {
 		// Add duty without reductionHours -> uses default 45.00 -> effective drops to 195.00
 		TeacherDutyResponse added = teacherDutyService.createDuty(teacher.id(), new CreateTeacherDutyRequest(
 				year.getId(), headOfDept.id(), null, "Katedra"));
-		entityManager.flush();
-		entityManager.clear();
+		flushAndClear(entityManager);
 
 		assertThat(added.reductionHours()).isEqualByComparingTo("45.00");
 		TeacherPensumResponse afterAdd = pensumService.getPensum(teacher.id(), year.getId());
@@ -124,16 +124,14 @@ class TeacherDutyServiceIntegrationTest {
 		// Update duty to 60.00 -> effective drops to 180.00
 		teacherDutyService.updateDuty(added.id(), new UpdateTeacherDutyRequest(
 				year.getId(), headOfDept.id(), new BigDecimal("60.00"), "Updated"));
-		entityManager.flush();
-		entityManager.clear();
+		flushAndClear(entityManager);
 
 		TeacherPensumResponse afterUpdate = pensumService.getPensum(teacher.id(), year.getId());
 		assertThat(afterUpdate.effectiveHours()).isEqualByComparingTo("180.00");
 
 		// Delete duty -> effective returns to 240.00
 		teacherDutyService.deleteDuty(added.id());
-		entityManager.flush();
-		entityManager.clear();
+		flushAndClear(entityManager);
 
 		TeacherPensumResponse afterDelete = pensumService.getPensum(teacher.id(), year.getId());
 		assertThat(afterDelete.reductionHours()).isEqualByComparingTo("0.00");
