@@ -148,9 +148,9 @@ class TeachingAssignmentControllerTest {
 	@Test
 	void unknownGroupOrAssignmentIsNotFound() throws Exception {
 		when(assignmentService.getGroupAssignments(99L))
-				.thenThrow(new ApplicationException(ErrorCode.NOT_FOUND, "Class group 99 does not exist."));
+				.thenThrow(ApplicationException.notFound("class group"));
 		when(assignmentService.getAssignment(99L))
-				.thenThrow(new ApplicationException(ErrorCode.NOT_FOUND, "Assignment 99 does not exist."));
+				.thenThrow(ApplicationException.notFound("assignment"));
 
 		mockMvc.perform(get("/api/v1/class-groups/99/assignments"))
 				.andExpect(status().isNotFound())

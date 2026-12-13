@@ -75,7 +75,7 @@ class CourseServiceTest {
 
 	@Test
 	void rejectsUnsupportedSortField() {
-		assertThatThrownBy(() -> service.getCourses(null, null, null, null, 0, 20, new String[]{"secretColumn,asc"}))
+		assertThatThrownBy(() -> service.getCourses(null, null, null, null, 0, 20, new String[]{"secretColumn:asc"}))
 				.isInstanceOf(ApplicationException.class)
 				.extracting(ex -> ((ApplicationException) ex).getErrorCode())
 				.isEqualTo(ErrorCode.VALIDATION_ERROR);
@@ -86,7 +86,7 @@ class CourseServiceTest {
 		when(courseRepository.findListItems(any(), any(), any(), any(), any(Pageable.class)))
 				.thenReturn(new PageImpl<>(List.of()));
 
-		service.getCourses(5L, null, true, "  ALGORYTMY ", 0, 20, new String[]{"name,asc"});
+		service.getCourses(5L, null, true, "  ALGORYTMY ", 0, 20, new String[]{"name:asc"});
 
 		verify(courseRepository).findListItems(eq(5L), isNull(), eq(true), eq("%algorytmy%"), any(Pageable.class));
 	}
@@ -102,20 +102,20 @@ class CourseServiceTest {
 	}
 
 	@Test
-	void acceptsSortTokensAsSpringMvcDeliversThem() {
+	void acceptsSortValuesAsSpringMvcDeliversThem() {
 		when(courseRepository.findListItems(any(), any(), any(), any(), any(Pageable.class)))
 				.thenReturn(new PageImpl<>(List.of()));
 
-		// "?sort=name,asc&sort=ects,desc" arrives as four array elements.
-		service.getCourses(null, null, null, null, 0, 20, new String[]{"name", "asc", "ects", "desc"});
-		service.getCourses(null, null, null, null, 0, 20, new String[]{"name", "asc"});
+		// "?sort=name:asc&sort=ects:desc" and "?sort=name:asc,ects:desc" both arrive as two elements.
+		service.getCourses(null, null, null, null, 0, 20, new String[]{"name:asc", "ects:desc"});
+		service.getCourses(null, null, null, null, 0, 20, new String[]{"name:asc"});
 		// "?sort=name&sort=ects": two fields, default direction.
 		service.getCourses(null, null, null, null, 0, 20, new String[]{"name", "ects"});
 	}
 
 	@Test
-	void rejectsUnknownSortToken() {
-		assertThatThrownBy(() -> service.getCourses(null, null, null, null, 0, 20, new String[]{"name", "sideways"}))
+	void rejectsUnknownSortDirection() {
+		assertThatThrownBy(() -> service.getCourses(null, null, null, null, 0, 20, new String[]{"name:sideways"}))
 				.isInstanceOf(ApplicationException.class)
 				.extracting(ex -> ((ApplicationException) ex).getErrorCode())
 				.isEqualTo(ErrorCode.VALIDATION_ERROR);

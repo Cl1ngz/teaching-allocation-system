@@ -3,19 +3,16 @@ package pl.pb.tas.teaching_allocation_system.services;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import pl.pb.tas.teaching_allocation_system.exceptions.ApplicationException;
-import pl.pb.tas.teaching_allocation_system.exceptions.ErrorCode;
 import pl.pb.tas.teaching_allocation_system.models.CourseClassHoursItem;
 import pl.pb.tas.teaching_allocation_system.models.CourseClassHoursRequest;
 import pl.pb.tas.teaching_allocation_system.models.CourseDetail;
@@ -34,16 +31,19 @@ import pl.pb.tas.teaching_allocation_system.repositories.ClassTypeRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.CourseClassHoursRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.CourseRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.OrganizationalUnitRepository;
+import pl.pb.tas.teaching_allocation_system.services.helpers.Paging;
+import pl.pb.tas.teaching_allocation_system.services.helpers.SortParser;
+
+import static pl.pb.tas.teaching_allocation_system.services.helpers.QueryValues.blankToNull;
+import static pl.pb.tas.teaching_allocation_system.services.helpers.QueryValues.searchPattern;
 
 @Service
 @Transactional(readOnly = true)
 public class CourseService {
 
-	private static final int DEFAULT_SIZE = 20;
-	private static final int MAX_SIZE = 100;
-	private static final Set<String> SORT_FIELDS = Set.of(
-			"id", "code", "name", "nameEn", "ects", "active", "unitName");
-	private static final Map<String, String> SORT_PROPERTIES = Map.of(
+	private static final Sort DEFAULT_SORT = Sort.by(Sort.Order.asc("c.id"));
+	/** Sort fields of the API mapped to the query properties. */
+	private static final Map<String, String> SORT_COLUMNS = Map.of(
 			"id", "c.id",
 			"code", "c.code",
 			"name", "c.name",
@@ -72,12 +72,9 @@ public class CourseService {
 
 	public PageResponse<CourseListItem> getCourses(
 			Long unitId, Long studyProgramId, Boolean active, String q, int page, Integer size, String[] sort) {
-		int resolvedSize = size == null ? DEFAULT_SIZE : size;
-
 		Page<CourseListItem> items = courseRepository.findListItems(unitId, studyProgramId, active,
-				searchPattern(q), PageRequest.of(page, resolvedSize, resolveSort(sort)));
-		return new PageResponse<>(items.getContent(), items.getNumber(), items.getSize(),
-				items.getTotalElements(), items.getTotalPages());
+				searchPattern(q), Paging.pageRequest(page, size, SortParser.parse(sort, SORT_COLUMNS, DEFAULT_SORT)));
+		return Paging.response(items);
 	}
 
 	public CourseDetail getCourse(long id) {
@@ -106,8 +103,7 @@ public class CourseService {
 	public CourseDetail updateCourse(long id, UpdateCourseRequest request) {
 		Course course = requireCourse(id);
 		if (!course.getVersion().equals(request.version())) {
-			throw new ApplicationException(ErrorCode.CONFLICT,
-					"The course was changed by someone else. Reload it and try again.");
+			throw ApplicationException.staleVersion("course");
 		}
 		assertNoDuplicateClassTypes(request.classHours());
 		OrganizationalUnit unit = requireActiveUnit(request.unitId());
@@ -130,8 +126,7 @@ public class CourseService {
 	public CourseDetail setActive(long id, boolean active) {
 		Course course = requireCourse(id);
 		if (course.isActive() == active) {
-			throw new ApplicationException(ErrorCode.CONFLICT,
-					"Course " + id + " is already " + (active ? "active" : "inactive") + ".");
+			throw ApplicationException.alreadyInState("course", active ? "active" : "inactive");
 		}
 		course.setActive(active);
 		courseRepository.saveAndFlush(course);
@@ -156,8 +151,7 @@ public class CourseService {
 
 	private Course requireCourse(long id) {
 		return courseRepository.findWithUnitAndMinDegreeById(id)
-				.orElseThrow(() -> new ApplicationException(ErrorCode.NOT_FOUND,
-						"Course " + id + " does not exist."));
+				.orElseThrow(() -> ApplicationException.notFound("course"));
 	}
 
 	private OrganizationalUnit requireActiveUnit(Long id) {
@@ -186,16 +180,14 @@ public class CourseService {
 		courseRepository.findByCode(code)
 				.filter(other -> !other.getId().equals(currentId))
 				.ifPresent(other -> {
-					throw new ApplicationException(ErrorCode.CONFLICT,
-							"Course with code " + code + " already exists.");
+					throw ApplicationException.alreadyExists("course", "code");
 				});
 		String normalizedUsosId = blankToNull(usosId);
 		if (normalizedUsosId != null) {
 			courseRepository.findByUsosId(normalizedUsosId)
 					.filter(other -> !other.getId().equals(currentId))
 					.ifPresent(other -> {
-						throw new ApplicationException(ErrorCode.CONFLICT,
-								"Course with USOS id " + normalizedUsosId + " already exists.");
+						throw ApplicationException.alreadyExists("course", "USOS id");
 					});
 		}
 	}
@@ -236,7 +228,7 @@ public class CourseService {
 		Set<Long> used = classGroupRepository.findUsedClassTypeIds(course.getId(), removed.keySet());
 		if (!used.isEmpty()) {
 			String codes = used.stream().map(removed::get).sorted().collect(Collectors.joining(", "));
-			throw new ApplicationException(ErrorCode.CONFLICT,
+			throw ApplicationException.conflict(
 					"Class type " + codes + " is still used by groups of this course.");
 		}
 	}
@@ -254,53 +246,5 @@ public class CourseService {
 			classHoursRepository.save(new CourseClassHours(
 					course, requireClassType(row.classTypeId()), row.hours()));
 		}
-	}
-
-	/**
-	 * Spring MVC splits comma-separated parameter values into separate array
-	 * elements, so "sort=name,asc" arrives as ["name", "asc"] (encoding the
-	 * comma does not help: it is decoded before splitting). All elements are
-	 * flattened into one token list; a token is a direction when it is
-	 * literally "asc"/"desc", otherwise the next sort field.
-	 */
-	private Sort resolveSort(String[] sort) {
-		if (sort == null || sort.length == 0) {
-			return Sort.by(Sort.Order.asc("c.id"));
-		}
-
-		String[] tokens = String.join(",", sort).split(",");
-		Sort sortResult = Sort.unsorted();
-		for (int i = 0; i < tokens.length;) {
-			String field = tokens[i].trim();
-			if (!SORT_FIELDS.contains(field)) {
-				throw ApplicationException.invalidField("sort",  "SortValidColumn", "unsupported sort field");
-			}
-
-			Sort.Direction direction = Sort.Direction.ASC;
-			if (i + 1 < tokens.length) {
-				String next = tokens[i + 1].trim();
-				if (next.equalsIgnoreCase("asc") || next.equalsIgnoreCase("desc")) {
-					direction = Sort.Direction.fromString(next.toUpperCase(Locale.ROOT));
-					i++;
-				}
-			}
-			sortResult = sortResult.and(Sort.by(direction, SORT_PROPERTIES.get(field)));
-			i++;
-		}
-		return sortResult;
-	}
-
-	private static String searchPattern(String q) {
-		if (q == null || q.isBlank()) {
-			return null;
-		}
-		return "%" + q.trim().toLowerCase(Locale.ROOT) + "%";
-	}
-
-	private static String blankToNull(String value) {
-		if (value == null || value.isBlank()) {
-			return null;
-		}
-		return value.trim();
 	}
 }

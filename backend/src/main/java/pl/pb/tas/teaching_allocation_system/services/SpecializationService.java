@@ -11,7 +11,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import pl.pb.tas.teaching_allocation_system.exceptions.ApplicationException;
-import pl.pb.tas.teaching_allocation_system.exceptions.ErrorCode;
 import pl.pb.tas.teaching_allocation_system.models.CreateSpecializationRequest;
 import pl.pb.tas.teaching_allocation_system.models.SpecializationResponse;
 import pl.pb.tas.teaching_allocation_system.models.TeacherSpecializationItem;
@@ -23,6 +22,8 @@ import pl.pb.tas.teaching_allocation_system.models.entities.TeacherSpecializatio
 import pl.pb.tas.teaching_allocation_system.repositories.SpecializationRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.TeacherRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.TeacherSpecializationRepository;
+
+import static pl.pb.tas.teaching_allocation_system.services.helpers.QueryValues.blankToNull;
 
 /**
  * Management of teaching specializations dictionary and teacher competence assignments (SF-48).
@@ -79,7 +80,7 @@ public class SpecializationService {
 
 	public List<TeacherSpecializationItem> getTeacherSpecializations(long teacherId) {
 		if (!teacherRepository.existsById(teacherId)) {
-			throw new ApplicationException(ErrorCode.NOT_FOUND, "Teacher " + teacherId + " does not exist.");
+			throw ApplicationException.notFound("teacher");
 		}
 		return teacherSpecializationRepository
 				.findWithSpecializationByTeacherIdOrderBySpecializationNameAsc(teacherId).stream()
@@ -91,8 +92,7 @@ public class SpecializationService {
 	public List<TeacherSpecializationItem> replaceTeacherSpecializations(
 			long teacherId, List<TeacherSpecializationRequest> requests) {
 		Teacher teacher = teacherRepository.findById(teacherId)
-				.orElseThrow(() -> new ApplicationException(ErrorCode.NOT_FOUND,
-						"Teacher " + teacherId + " does not exist."));
+				.orElseThrow(() -> ApplicationException.notFound("teacher"));
 
 		Set<Long> seenIds = new HashSet<>();
 		List<TeacherSpecialization> replacement = new ArrayList<>(requests.size());
@@ -121,24 +121,15 @@ public class SpecializationService {
 
 	private Specialization requireSpecialization(long id) {
 		return specializationRepository.findById(id)
-				.orElseThrow(() -> new ApplicationException(ErrorCode.NOT_FOUND,
-						"Specialization " + id + " does not exist."));
+				.orElseThrow(() -> ApplicationException.notFound("specialization"));
 	}
 
 	private void assertUniqueCode(Long currentId, String code) {
 		specializationRepository.findByCodeIgnoreCase(code)
 				.filter(other -> !other.getId().equals(currentId))
 				.ifPresent(other -> {
-					throw new ApplicationException(ErrorCode.CONFLICT,
-							"Specialization with code " + code + " already exists.");
+					throw ApplicationException.alreadyExists("specialization", "code");
 				});
-	}
-
-	private static String blankToNull(String value) {
-		if (value == null || value.isBlank()) {
-			return null;
-		}
-		return value.trim();
 	}
 
 	private static SpecializationResponse toResponse(Specialization s) {

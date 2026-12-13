@@ -14,7 +14,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import pl.pb.tas.teaching_allocation_system.exceptions.ApplicationException;
-import pl.pb.tas.teaching_allocation_system.exceptions.ErrorCode;
 import pl.pb.tas.teaching_allocation_system.models.CreateOfferingRequest;
 import pl.pb.tas.teaching_allocation_system.models.OfferingListItem;
 import pl.pb.tas.teaching_allocation_system.models.UpdateOfferingStatusRequest;
@@ -70,8 +69,8 @@ public class OfferingService {
 		Course course = requireActiveCourse(request.courseId());
 		offeringRepository.findByCourseIdAndSemesterId(course.getId(), semester.getId())
 				.ifPresent(existing -> {
-					throw new ApplicationException(ErrorCode.CONFLICT,
-							"Course " + course.getCode() + " is already offered in semester " + semesterId + ".");
+					throw ApplicationException.conflict(
+							"The course is already offered in this semester.");
 				});
 
 		CourseOffering offering = offeringRepository.save(new CourseOffering(course, semester));
@@ -102,12 +101,11 @@ public class OfferingService {
 		OfferingStatus current = offering.getStatus();
 		OfferingStatus target = request.status();
 		if (current == target) {
-			throw new ApplicationException(ErrorCode.CONFLICT,
-					"Offering " + id + " is already " + current + ".");
+			throw ApplicationException.alreadyInState("offering", current);
 		}
 		if (!ALLOWED_TRANSITIONS.get(current).contains(target)) {
-			throw new ApplicationException(ErrorCode.CONFLICT,
-					"Offering " + id + " cannot move from " + current + " to " + target
+			throw ApplicationException.conflict(
+					"The offering cannot move from " + current + " to " + target
 							+ "; the status changes one step at a time (PLANNED <-> OPEN <-> CLOSED).");
 		}
 		offering.setStatus(target);
@@ -117,14 +115,12 @@ public class OfferingService {
 
 	private CourseOffering requireOffering(long id) {
 		return offeringRepository.findWithCourseById(id)
-				.orElseThrow(() -> new ApplicationException(ErrorCode.NOT_FOUND,
-						"Offering " + id + " does not exist."));
+				.orElseThrow(() -> ApplicationException.notFound("offering"));
 	}
 
 	private Semester requireSemester(long semesterId) {
 		return semesterRepository.findById(semesterId)
-				.orElseThrow(() -> new ApplicationException(ErrorCode.NOT_FOUND,
-						"Semester " + semesterId + " does not exist."));
+				.orElseThrow(() -> ApplicationException.notFound("semester"));
 	}
 
 	private Course requireActiveCourse(Long courseId) {

@@ -79,7 +79,7 @@ class TeacherServiceTest {
 				.isInstanceOf(ApplicationException.class);
 		assertThatThrownBy(() -> service.getTeachers(0, 101, null))
 				.isInstanceOf(ApplicationException.class);
-		assertThatThrownBy(() -> service.getTeachers(0, 20, new String[]{"unknown,asc"}))
+		assertThatThrownBy(() -> service.getTeachers(0, 20, new String[]{"unknown:asc"}))
 				.isInstanceOf(ApplicationException.class);
 	}
 
@@ -114,11 +114,11 @@ class TeacherServiceTest {
 	}
 
 	@Test
-	void parsesSpringMvcSplitSortTokens() {
+	void parsesSortFieldsWithDirections() {
 		when(repository.findSummaries(any(), isNull(), isNull(), isNull(), any(Pageable.class)))
 				.thenReturn(new PageImpl<>(List.of()));
 
-		service.getTeachers(null, null, null, 0, 20, new String[]{"lastName", "desc", "firstName", "asc"});
+		service.getTeachers(null, null, null, 0, 20, new String[]{"lastName:desc", "firstName:asc"});
 
 		ArgumentCaptor<Pageable> pageableCaptor = ArgumentCaptor.forClass(Pageable.class);
 		verify(repository).findSummaries(any(), isNull(), isNull(), isNull(), pageableCaptor.capture());

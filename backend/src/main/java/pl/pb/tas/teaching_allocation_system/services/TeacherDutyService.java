@@ -7,7 +7,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import pl.pb.tas.teaching_allocation_system.exceptions.ApplicationException;
-import pl.pb.tas.teaching_allocation_system.exceptions.ErrorCode;
 import pl.pb.tas.teaching_allocation_system.models.CreateTeacherDutyRequest;
 import pl.pb.tas.teaching_allocation_system.models.TeacherDutyResponse;
 import pl.pb.tas.teaching_allocation_system.models.UpdateTeacherDutyRequest;
@@ -19,6 +18,8 @@ import pl.pb.tas.teaching_allocation_system.repositories.AcademicYearRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.DutyTypeRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.TeacherDutyRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.TeacherRepository;
+
+import static pl.pb.tas.teaching_allocation_system.services.helpers.QueryValues.blankToNull;
 
 /**
  * Management of additional teacher duties and pensum reductions (SF-47).
@@ -50,8 +51,7 @@ public class TeacherDutyService {
 		List<TeacherDuty> duties;
 		if (academicYearId != null) {
 			if (!academicYearRepository.existsById(academicYearId)) {
-				throw new ApplicationException(ErrorCode.NOT_FOUND,
-						"Academic year " + academicYearId + " does not exist.");
+				throw ApplicationException.notFound("academic year");
 			}
 			duties = teacherDutyRepository
 					.findWithDetailsByTeacherIdAndAcademicYearIdOrderByIdAsc(teacherId, academicYearId);
@@ -116,14 +116,12 @@ public class TeacherDutyService {
 
 	private Teacher requireTeacher(long id) {
 		return teacherRepository.findById(id)
-				.orElseThrow(() -> new ApplicationException(ErrorCode.NOT_FOUND,
-						"Teacher " + id + " does not exist."));
+				.orElseThrow(() -> ApplicationException.notFound("teacher"));
 	}
 
 	private TeacherDuty requireDuty(long id) {
 		return teacherDutyRepository.findWithDetailsById(id)
-				.orElseThrow(() -> new ApplicationException(ErrorCode.NOT_FOUND,
-						"Teacher duty " + id + " does not exist."));
+				.orElseThrow(() -> ApplicationException.notFound("teacher duty"));
 	}
 
 	private AcademicYear requireAcademicYearForBody(Long id) {
@@ -147,13 +145,6 @@ public class TeacherDutyService {
 		}
 		throw ApplicationException.invalidField("reductionHours", "NotNull",
 				"reductionHours is required for this duty type");
-	}
-
-	private static String blankToNull(String value) {
-		if (value == null || value.isBlank()) {
-			return null;
-		}
-		return value.trim();
 	}
 
 	private static TeacherDutyResponse toResponse(TeacherDuty duty) {

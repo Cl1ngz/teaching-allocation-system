@@ -128,12 +128,12 @@ class StudyProgramControllerTest {
 	@Test
 	void missingStudyProgramIsAProblemResponse() throws Exception {
 		when(studyProgramService.getStudyProgram(999L))
-				.thenThrow(new ApplicationException(ErrorCode.NOT_FOUND, "Study program 999 does not exist."));
+				.thenThrow(ApplicationException.notFound("study program"));
 
 		mockMvc.perform(get("/api/v1/study-programs/999"))
 				.andExpect(status().isNotFound())
 				.andExpect(jsonPath("$.code").value("NOT_FOUND"))
-				.andExpect(jsonPath("$.detail").value("Study program 999 does not exist."))
+				.andExpect(jsonPath("$.detail").value("Study program not found."))
 				.andExpect(jsonPath("$.errorId").isNotEmpty())
 				.andExpect(jsonPath("$.timestamp").isNotEmpty());
 	}
@@ -245,7 +245,7 @@ class StudyProgramControllerTest {
 	@Test
 	void missingProgramOnCoursePlanIsAProblemResponse() throws Exception {
 		when(studyProgramService.getProgramCourses(999L))
-				.thenThrow(new ApplicationException(ErrorCode.NOT_FOUND, "Study program 999 does not exist."));
+				.thenThrow(ApplicationException.notFound("study program"));
 
 		mockMvc.perform(get("/api/v1/study-programs/999/courses"))
 				.andExpect(status().isNotFound())

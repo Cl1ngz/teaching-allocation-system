@@ -60,7 +60,7 @@ class EmploymentControllerTest {
 	void getsEmploymentByIdAndReturnsNotFound() throws Exception {
 		when(employmentService.getEmployment(10L)).thenReturn(sampleItem(10L, null, true));
 		when(employmentService.getEmployment(99L))
-				.thenThrow(new ApplicationException(ErrorCode.NOT_FOUND, "Employment 99 does not exist."));
+				.thenThrow(ApplicationException.notFound("employment"));
 		mockMvc.perform(get("/api/v1/employments/10"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.id").value(10))
