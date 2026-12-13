@@ -14,7 +14,6 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Sort;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import pl.pb.tas.teaching_allocation_system.exceptions.ApplicationException;
 import pl.pb.tas.teaching_allocation_system.exceptions.ErrorCode;
@@ -35,6 +34,7 @@ import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static pl.pb.tas.teaching_allocation_system.TestHelper.setId;
 
 @ExtendWith(MockitoExtension.class)
 class AcademicYearServiceTest {
@@ -61,13 +61,13 @@ class AcademicYearServiceTest {
 
     private static AcademicYear year(long id, String label, LocalDate start, LocalDate end) {
         AcademicYear year = new AcademicYear(label, start, end);
-        ReflectionTestUtils.setField(year, "id", id);
+        setId(year, id);
         return year;
     }
 
     private static Semester semester(long id, AcademicYear year, Term term, LocalDate start, LocalDate end) {
         Semester semester = new Semester(year, term, start, end);
-        ReflectionTestUtils.setField(semester, "id", id);
+        setId(semester, id);
         return semester;
     }
 
@@ -86,7 +86,7 @@ class AcademicYearServiceTest {
                 .thenReturn(false);
         when(academicYearRepository.save(any(AcademicYear.class))).thenAnswer(invocation -> {
             AcademicYear saved = invocation.getArgument(0);
-            ReflectionTestUtils.setField(saved, "id", 10L);
+            setId(saved, 10L);
             return saved;
         });
 
@@ -182,7 +182,7 @@ class AcademicYearServiceTest {
         when(semesterRepository.findByAcademicYearIdOrderByStartDateAsc(1L)).thenReturn(List.of());
         when(semesterRepository.save(any(Semester.class))).thenAnswer(invocation -> {
             Semester saved = invocation.getArgument(0);
-            ReflectionTestUtils.setField(saved, "id", 7L);
+            setId(saved, 7L);
             return saved;
         });
 

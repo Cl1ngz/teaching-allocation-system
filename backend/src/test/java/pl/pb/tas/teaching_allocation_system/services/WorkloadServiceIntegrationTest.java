@@ -63,6 +63,7 @@ import pl.pb.tas.teaching_allocation_system.repositories.TeacherRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.TeachingAssignmentRepository;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static pl.pb.tas.teaching_allocation_system.TestHelper.flushAndClear;
 
 /**
  * Workload against real PostgreSQL: the aggregating list query (WorkloadRepository) and
@@ -157,7 +158,7 @@ class WorkloadServiceIntegrationTest {
 		pensum(anna, "30.00");
 		pensum(bartosz, "40.00");
 		pensum(celina, "240.00");
-		flushAndClear();
+		flushAndClear(entityManager);
 	}
 
 	@Test
@@ -226,7 +227,7 @@ class WorkloadServiceIntegrationTest {
 	void weightChange() {
 		ClassType lecture = classTypeRepository.findById(lectureType.getId()).orElseThrow();
 		lecture.setHourWeight(new BigDecimal("1.50"));
-		flushAndClear();
+		flushAndClear(entityManager);
 
 		TeacherWorkloadResponse detail = workloadService.getTeacherWorkload(anna.getId(), year.getId());
 		TeacherWorkloadListItem row = list(null, null, 0, 20).content().getFirst();
@@ -275,10 +276,5 @@ class WorkloadServiceIntegrationTest {
 	private void pensum(Teacher teacher, String effective) {
 		pensumRepository.save(new TeacherPensum(teacher, year, new BigDecimal(effective), BigDecimal.ZERO,
 				Instant.parse("2038-10-15T10:00:00Z")));
-	}
-
-	private void flushAndClear() {
-		entityManager.flush();
-		entityManager.clear();
 	}
 }

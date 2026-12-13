@@ -11,7 +11,6 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import pl.pb.tas.teaching_allocation_system.exceptions.ApplicationException;
 import pl.pb.tas.teaching_allocation_system.exceptions.ErrorCode;
@@ -59,6 +58,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static pl.pb.tas.teaching_allocation_system.TestHelper.setDatabaseValue;
+import static pl.pb.tas.teaching_allocation_system.TestHelper.withId;
 
 class WorkloadServiceTest {
 
@@ -103,7 +104,7 @@ class WorkloadServiceTest {
 
 		TeacherPensum pensum = new TeacherPensum(teacher, year, new BigDecimal("30.00"), BigDecimal.ZERO,
 				Instant.parse("2026-12-01T10:00:00Z"));
-		ReflectionTestUtils.setField(pensum, "effectiveHours", new BigDecimal("30.00"));
+		setDatabaseValue(pensum, "effectiveHours", new BigDecimal("30.00"));
 		when(pensumRepository.findByTeacherIdAndAcademicYearId(7L, YEAR_ID)).thenReturn(Optional.of(pensum));
 
 		Position adjunct = new Position("ADIUNKT", "adiunkt");
@@ -197,10 +198,5 @@ class WorkloadServiceTest {
 
 		assertThat(page.content()).isEmpty();
 		assertThat(page.totalPages()).isZero();
-	}
-
-	private static <T> T withId(T entity, Long id) {
-		ReflectionTestUtils.setField(entity, "id", id);
-		return entity;
 	}
 }

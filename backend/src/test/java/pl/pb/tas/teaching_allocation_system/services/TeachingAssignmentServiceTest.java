@@ -6,11 +6,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import pl.pb.tas.teaching_allocation_system.exceptions.ApplicationException;
 import pl.pb.tas.teaching_allocation_system.exceptions.ErrorCode;
@@ -44,6 +42,10 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static pl.pb.tas.teaching_allocation_system.TestHelper.assertConflict;
+import static pl.pb.tas.teaching_allocation_system.TestHelper.nextId;
+import static pl.pb.tas.teaching_allocation_system.TestHelper.setVersion;
+import static pl.pb.tas.teaching_allocation_system.TestHelper.withId;
 
 class TeachingAssignmentServiceTest {
 
@@ -80,8 +82,8 @@ class TeachingAssignmentServiceTest {
 		when(assignmentRepository.saveAndFlush(any(TeachingAssignment.class))).thenAnswer(inv -> {
 			TeachingAssignment a = inv.getArgument(0);
 			if (a.getId() == null) {
-				withId(a, 100L + groupAssignments.size());
-				ReflectionTestUtils.setField(a, "version", 0L);
+				withId(a, nextId());
+				setVersion(a, 0L);
 			}
 			return a;
 		});
@@ -250,10 +252,9 @@ class TeachingAssignmentServiceTest {
 	}
 
 	private TeachingAssignment existing(Teacher teacher, String share, AssignmentStatus status) {
-		TeachingAssignment assignment = withId(new TeachingAssignment(group, teacher, new BigDecimal(share)),
-				50L + groupAssignments.size());
+		TeachingAssignment assignment = withId(new TeachingAssignment(group, teacher, new BigDecimal(share)), nextId());
 		assignment.setStatus(status);
-		ReflectionTestUtils.setField(assignment, "version", 0L);
+		setVersion(assignment, 0L);
 		groupAssignments.add(assignment);
 		return assignment;
 	}
@@ -261,17 +262,5 @@ class TeachingAssignmentServiceTest {
 	private void givenLoadable(TeachingAssignment assignment) {
 		when(assignmentRepository.findClassGroupIdById(assignment.getId())).thenReturn(Optional.of(GROUP_ID));
 		when(assignmentRepository.findWithDetailsById(assignment.getId())).thenReturn(Optional.of(assignment));
-	}
-
-	private static void assertConflict(ThrowingCallable call, String message) {
-		assertThatThrownBy(call)
-				.isInstanceOf(ApplicationException.class)
-				.hasMessageContaining(message)
-				.extracting("errorCode").isEqualTo(ErrorCode.CONFLICT);
-	}
-
-	private static <T> T withId(T entity, Long id) {
-		ReflectionTestUtils.setField(entity, "id", id);
-		return entity;
 	}
 }

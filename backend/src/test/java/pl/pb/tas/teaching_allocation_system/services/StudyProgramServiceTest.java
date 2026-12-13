@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import pl.pb.tas.teaching_allocation_system.exceptions.ApplicationException;
 import pl.pb.tas.teaching_allocation_system.exceptions.ErrorCode;
@@ -40,6 +39,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static pl.pb.tas.teaching_allocation_system.TestHelper.setId;
+import static pl.pb.tas.teaching_allocation_system.TestHelper.setVersion;
 
 class StudyProgramServiceTest {
 
@@ -53,15 +54,15 @@ class StudyProgramServiceTest {
 
 	private static OrganizationalUnit unit(long id, String name) {
 		OrganizationalUnit unit = new OrganizationalUnit(UnitType.FACULTY, name, null);
-		ReflectionTestUtils.setField(unit, "id", id);
+		setId(unit, id);
 		return unit;
 	}
 
 	private static StudyProgram program(long id, long version, OrganizationalUnit unit) {
 		StudyProgram program = new StudyProgram(unit, "INF-B", "Informatyka", StudyLevel.BACHELOR);
 		program.setUsosId("DEV-SP1");
-		ReflectionTestUtils.setField(program, "id", id);
-		ReflectionTestUtils.setField(program, "version", version);
+		setId(program, id);
+		setVersion(program, version);
 		return program;
 	}
 
@@ -69,7 +70,7 @@ class StudyProgramServiceTest {
 		Course course = new Course(unit(5L, "Katedra Oprogramowania"), "INF-101",
 				"Algorytmy i struktury danych", new BigDecimal("5.0"));
 		course.setActive(active);
-		ReflectionTestUtils.setField(course, "id", id);
+		setId(course, id);
 		return course;
 	}
 
@@ -175,7 +176,7 @@ class StudyProgramServiceTest {
 		// Hibernate assigns version 0 on insert; the mock must do the same.
 		when(programRepository.save(any(StudyProgram.class))).thenAnswer(invocation -> {
 			StudyProgram saved = invocation.getArgument(0);
-			ReflectionTestUtils.setField(saved, "version", 0L);
+			setVersion(saved, 0L);
 			return saved;
 		});
 

@@ -6,7 +6,6 @@ import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import pl.pb.tas.teaching_allocation_system.exceptions.ApplicationException;
 import pl.pb.tas.teaching_allocation_system.exceptions.ErrorCode;
@@ -30,6 +29,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static pl.pb.tas.teaching_allocation_system.TestHelper.setId;
 
 class TeacherDutyServiceTest {
 
@@ -53,7 +53,7 @@ class TeacherDutyServiceTest {
 		when(dutyTypeRepository.findById(2L)).thenReturn(Optional.of(dean));
 		when(dutyRepository.saveAndFlush(any(TeacherDuty.class))).thenAnswer(inv -> {
 			TeacherDuty d = inv.getArgument(0);
-			ReflectionTestUtils.setField(d, "id", 15L);
+			setId(d, 15L);
 			return d;
 		});
 
@@ -92,7 +92,7 @@ class TeacherDutyServiceTest {
 		AcademicYear newYear = year(2L, "2027/2028");
 		DutyType dutyType = dutyType(3L, "HEAD_OF_DEPARTMENT", new BigDecimal("45.00"));
 		TeacherDuty existing = new TeacherDuty(teacher, oldYear, dutyType, new BigDecimal("45.00"));
-		ReflectionTestUtils.setField(existing, "id", 10L);
+		setId(existing, 10L);
 
 		when(dutyRepository.findWithDetailsById(10L)).thenReturn(Optional.of(existing));
 		when(yearRepository.findById(2L)).thenReturn(Optional.of(newYear));
@@ -114,7 +114,7 @@ class TeacherDutyServiceTest {
 		AcademicYear year = year(1L, "2026/2027");
 		DutyType dutyType = dutyType(2L, "DEAN", new BigDecimal("120.00"));
 		TeacherDuty existing = new TeacherDuty(teacher, year, dutyType, new BigDecimal("120.00"));
-		ReflectionTestUtils.setField(existing, "id", 10L);
+		setId(existing, 10L);
 
 		when(dutyRepository.findWithDetailsById(10L)).thenReturn(Optional.of(existing));
 
@@ -131,7 +131,7 @@ class TeacherDutyServiceTest {
 		AcademicYear year = year(1L, "2026/2027");
 		DutyType dutyType = dutyType(2L, "DEAN", new BigDecimal("120.00"));
 		TeacherDuty existing = new TeacherDuty(teacher, year, dutyType, new BigDecimal("120.00"));
-		ReflectionTestUtils.setField(existing, "id", 10L);
+		setId(existing, 10L);
 
 		when(teacherRepository.findById(7L)).thenReturn(Optional.of(teacher));
 		when(yearRepository.existsById(1L)).thenReturn(true);
@@ -145,19 +145,19 @@ class TeacherDutyServiceTest {
 
 	private static Teacher teacher(Long id) {
 		Teacher t = new Teacher(new AcademicDegree("DR", "doktor", 20), "Jan", "Kowalski", "jan@pb.edu.pl");
-		ReflectionTestUtils.setField(t, "id", id);
+		setId(t, id);
 		return t;
 	}
 
 	private static AcademicYear year(Long id, String label) {
 		AcademicYear y = new AcademicYear(label, LocalDate.of(2026, 10, 1), LocalDate.of(2027, 9, 30));
-		ReflectionTestUtils.setField(y, "id", id);
+		setId(y, id);
 		return y;
 	}
 
 	private static DutyType dutyType(Long id, String code, BigDecimal defaultReduction) {
 		DutyType d = new DutyType(code, code.toLowerCase(), DutyCategory.ADMINISTRATIVE, defaultReduction);
-		ReflectionTestUtils.setField(d, "id", id);
+		setId(d, id);
 		return d;
 	}
 }

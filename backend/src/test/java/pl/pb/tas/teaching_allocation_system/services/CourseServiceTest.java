@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import pl.pb.tas.teaching_allocation_system.exceptions.ApplicationException;
 import pl.pb.tas.teaching_allocation_system.exceptions.ErrorCode;
@@ -40,6 +39,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static pl.pb.tas.teaching_allocation_system.TestHelper.setId;
+import static pl.pb.tas.teaching_allocation_system.TestHelper.setVersion;
 
 class CourseServiceTest {
 
@@ -55,21 +56,21 @@ class CourseServiceTest {
 
 	private static OrganizationalUnit unit(long id, String name) {
 		OrganizationalUnit unit = new OrganizationalUnit(UnitType.DEPARTMENT, name, null);
-		ReflectionTestUtils.setField(unit, "id", id);
+		setId(unit, id);
 		return unit;
 	}
 
 	private static Course course(long id, long version, OrganizationalUnit unit, boolean active) {
 		Course course = new Course(unit, "INF-101", "Algorytmy i struktury danych", new BigDecimal("5.0"));
 		course.setActive(active);
-		ReflectionTestUtils.setField(course, "id", id);
-		ReflectionTestUtils.setField(course, "version", version);
+		setId(course, id);
+		setVersion(course, version);
 		return course;
 	}
 
 	private static ClassType classType(long id, String code) {
 		ClassType classType = new ClassType(code, code.toLowerCase(), BigDecimal.ONE);
-		ReflectionTestUtils.setField(classType, "id", id);
+		setId(classType, id);
 		return classType;
 	}
 
@@ -128,7 +129,7 @@ class CourseServiceTest {
 		course.setNameEn("Algorithms and Data Structures");
 		course.setUsosId("DEV-C1");
 		AcademicDegree degree = new AcademicDegree("DR", "doktor", 2);
-		ReflectionTestUtils.setField(degree, "id", 2L);
+		setId(degree, 2L);
 		course.setMinDegree(degree);
 		when(courseRepository.findWithUnitAndMinDegreeById(7L)).thenReturn(Optional.of(course));
 		when(classHoursRepository.findWithClassTypeByCourseId(7L))
@@ -247,7 +248,7 @@ class CourseServiceTest {
 		// Hibernate assigns version 0 on insert; the mock must do the same.
 		when(courseRepository.save(any(Course.class))).thenAnswer(invocation -> {
 			Course saved = invocation.getArgument(0);
-			ReflectionTestUtils.setField(saved, "version", 0L);
+			setVersion(saved, 0L);
 			return saved;
 		});
 		when(classTypeRepository.findById(1L)).thenReturn(Optional.of(classType(1L, "LECTURE")));

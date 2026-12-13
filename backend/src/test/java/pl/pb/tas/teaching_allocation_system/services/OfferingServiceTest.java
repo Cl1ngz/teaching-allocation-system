@@ -10,7 +10,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.Mockito;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import pl.pb.tas.teaching_allocation_system.exceptions.ApplicationException;
 import pl.pb.tas.teaching_allocation_system.exceptions.ErrorCode;
@@ -40,6 +39,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static pl.pb.tas.teaching_allocation_system.TestHelper.setId;
+import static pl.pb.tas.teaching_allocation_system.TestHelper.setVersion;
 
 class OfferingServiceTest {
 
@@ -65,8 +66,8 @@ class OfferingServiceTest {
 		when(offeringRepository.findByCourseIdAndSemesterId(7L, 1L)).thenReturn(Optional.empty());
 		when(offeringRepository.save(any())).thenAnswer(invocation -> {
 			CourseOffering offering = invocation.getArgument(0);
-			ReflectionTestUtils.setField(offering, "id", 3L);
-			ReflectionTestUtils.setField(offering, "version", 0L);
+			setId(offering, 3L);
+			setVersion(offering, 0L);
 			return offering;
 		});
 
@@ -247,24 +248,24 @@ class OfferingServiceTest {
 
 	private static Semester semester(long id) {
 		Semester semester = new Semester(null, Term.WINTER, LocalDate.of(2026, 10, 1), LocalDate.of(2027, 2, 14));
-		ReflectionTestUtils.setField(semester, "id", id);
+		setId(semester, id);
 		return semester;
 	}
 
 	private static Course course(long id, long unitId, String code, boolean active) {
 		OrganizationalUnit unit = new OrganizationalUnit(UnitType.DEPARTMENT, "Katedra Oprogramowania", null);
-		ReflectionTestUtils.setField(unit, "id", unitId);
+		setId(unit, unitId);
 		Course course = new Course(unit, code, "Algorytmy i struktury danych", new BigDecimal("5.0"));
 		course.setActive(active);
-		ReflectionTestUtils.setField(course, "id", id);
+		setId(course, id);
 		return course;
 	}
 
 	private static CourseOffering offering(long id, long courseId, long unitId, OfferingStatus status) {
 		CourseOffering offering = new CourseOffering(course(courseId, unitId, "INF-101", true), semester(1L));
 		offering.setStatus(status);
-		ReflectionTestUtils.setField(offering, "id", id);
-		ReflectionTestUtils.setField(offering, "version", 0L);
+		setId(offering, id);
+		setVersion(offering, 0L);
 		return offering;
 	}
 

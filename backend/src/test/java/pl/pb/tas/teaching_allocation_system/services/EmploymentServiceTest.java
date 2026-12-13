@@ -8,7 +8,6 @@ import java.time.ZoneOffset;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import pl.pb.tas.teaching_allocation_system.exceptions.ApplicationException;
 import pl.pb.tas.teaching_allocation_system.exceptions.ErrorCode;
@@ -36,6 +35,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static pl.pb.tas.teaching_allocation_system.TestHelper.setId;
 
 class EmploymentServiceTest {
 
@@ -63,7 +63,7 @@ class EmploymentServiceTest {
 				.thenReturn(false);
 		when(employmentRepository.save(any(Employment.class))).thenAnswer(inv -> {
 			Employment e = inv.getArgument(0);
-			ReflectionTestUtils.setField(e, "id", 11L);
+			setId(e, 11L);
 			return e;
 		});
 
@@ -106,7 +106,7 @@ class EmploymentServiceTest {
 		when(positionRepository.findById(4L)).thenReturn(Optional.of(position));
 		when(employmentRepository.save(any(Employment.class))).thenAnswer(inv -> {
 			Employment e = inv.getArgument(0);
-			ReflectionTestUtils.setField(e, "id", 12L);
+			setId(e, 12L);
 			return e;
 		});
 
@@ -158,7 +158,7 @@ class EmploymentServiceTest {
 		Employment employment = new Employment(
 				teacher, unit, position, EmployeeGroup.RESEARCH_TEACHING, EmploymentType.PRIMARY,
 				new BigDecimal("1.00"), LocalDate.of(2026, 10, 1), null);
-		ReflectionTestUtils.setField(employment, "id", 20L);
+		setId(employment, 20L);
 
 		when(employmentRepository.findWithDetailsById(20L)).thenReturn(Optional.of(employment));
 		when(unitRepository.findById(3L)).thenReturn(Optional.of(unit));
@@ -192,7 +192,7 @@ class EmploymentServiceTest {
 		Employment employment = new Employment(
 				teacher, deactivatedUnit, position, EmployeeGroup.RESEARCH_TEACHING, EmploymentType.PRIMARY,
 				new BigDecimal("1.00"), LocalDate.of(2026, 10, 1), null);
-		ReflectionTestUtils.setField(employment, "id", 20L);
+		setId(employment, 20L);
 		when(employmentRepository.findWithDetailsById(20L)).thenReturn(Optional.of(employment));
 		when(positionRepository.findById(4L)).thenReturn(Optional.of(position));
 		// The employment being edited is excluded from the overlap check.
@@ -210,20 +210,20 @@ class EmploymentServiceTest {
 	private static Teacher teacher(Long id) {
 		AcademicDegree degree = new AcademicDegree("DR", "doktor", 20);
 		Teacher t = new Teacher(degree, "Jan", "Kowalski", "jan@pb.edu.pl");
-		ReflectionTestUtils.setField(t, "id", id);
+		setId(t, id);
 		return t;
 	}
 
 	private static OrganizationalUnit unit(Long id, boolean active) {
 		OrganizationalUnit u = new OrganizationalUnit(UnitType.DEPARTMENT, "Katedra", null);
 		u.setActive(active);
-		ReflectionTestUtils.setField(u, "id", id);
+		setId(u, id);
 		return u;
 	}
 
 	private static Position position(Long id) {
 		Position p = new Position("ADIUNKT", "adiunkt");
-		ReflectionTestUtils.setField(p, "id", id);
+		setId(p, id);
 		return p;
 	}
 }
