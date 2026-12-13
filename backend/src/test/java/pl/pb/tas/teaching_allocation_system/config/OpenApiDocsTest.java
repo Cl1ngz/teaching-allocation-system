@@ -1,5 +1,7 @@
 package pl.pb.tas.teaching_allocation_system.config;
 
+import java.util.Arrays;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -10,6 +12,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import pl.pb.tas.teaching_allocation_system.exceptions.FieldErrorCode;
 import pl.pb.tas.teaching_allocation_system.repositories.AcademicDegreeRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.AcademicYearRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.ClassGroupRepository;
@@ -34,6 +37,8 @@ import pl.pb.tas.teaching_allocation_system.repositories.WorkloadRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.PensumRuleRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.EmploymentRepository;
 
+import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.is;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -124,6 +129,17 @@ class OpenApiDocsTest {
     // JDBC repository of PensumService (SF-61); no DataSource in the "test" profile.
     @MockitoBean
     private PensumSnapshotRepository pensumSnapshotRepository;
+
+    @Test
+    @DisplayName("ApiFieldError.code lists every validation code from FieldErrorCode (SF-30)")
+    void fieldErrorCodesAreDocumented() throws Exception {
+        String code = "$.components.schemas.ApiFieldError.properties.code";
+        String[] codes = Arrays.stream(FieldErrorCode.values()).map(FieldErrorCode::code).toArray(String[]::new);
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath(code + "['enum']", containsInAnyOrder(codes)))
+                .andExpect(jsonPath(code + ".description", containsString("| `Exists` |")));
+    }
 
     @Test
     @DisplayName("OpenAPI document is served as JSON and lists the existing endpoints")
