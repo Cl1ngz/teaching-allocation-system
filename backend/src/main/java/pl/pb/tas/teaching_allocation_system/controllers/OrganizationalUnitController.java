@@ -106,7 +106,7 @@ public class OrganizationalUnitController {
               "type": "about:blank",
               "title": "Not Found",
               "status": 404,
-              "detail": "Organizational unit 99 does not exist.",
+              "detail": "Organizational unit not found.",
               "instance": "/api/v1/organizational-units/99",
               "code": "NOT_FOUND",
               "timestamp": "2026-12-06T19:30:10Z",

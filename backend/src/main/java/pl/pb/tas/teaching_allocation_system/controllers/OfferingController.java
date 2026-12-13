@@ -84,7 +84,7 @@ public class OfferingController {
 									  "type": "about:blank",
 									  "title": "Conflict",
 									  "status": 409,
-									  "detail": "Course INF-101 is already offered in semester 1.",
+									  "detail": "The course is already offered in this semester.",
 									  "instance": "/api/v1/semesters/1/offerings",
 									  "code": "CONFLICT",
 									  "timestamp": "2026-12-07T10:00:00Z",

@@ -160,8 +160,9 @@ public class TeacherController {
 			@RequestParam(defaultValue = "0") @Min(0) int page,
 			@RequestParam(required = false) @Min(1) @Max(100) Integer size,
 			@Parameter(
-					description = "Sort fields: id, firstName, lastName, email, active, degreeCode, unitName, positionName. Format: field or field,asc|desc.",
-					example = "lastName,asc")
+					description = "Sort fields: id, firstName, lastName, email, active, degreeCode, unitName, positionName. "
+							+ "Format: field or field:asc|desc; several fields: repeat the parameter or separate them with commas.",
+					example = "lastName:asc")
 			@RequestParam(required = false) String[] sort) {
 		return ResponseEntity.ok(teacherService.getTeachers(active, unitId, q, page, size, sort));
 	}

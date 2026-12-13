@@ -13,7 +13,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import pl.pb.tas.teaching_allocation_system.exceptions.ApplicationException;
-import pl.pb.tas.teaching_allocation_system.exceptions.ErrorCode;
 import pl.pb.tas.teaching_allocation_system.models.ClosePensumRuleRequest;
 import pl.pb.tas.teaching_allocation_system.models.CreatePensumRuleRequest;
 import pl.pb.tas.teaching_allocation_system.models.PensumRuleResponse;
@@ -89,7 +88,7 @@ public class PensumRuleService {
 
         if (pensumRuleRepository.existsOverlapping(request.positionId(), request.employeeGroup(),
                 request.employmentType(), request.validFrom(), request.validTo())) {
-            throw new ApplicationException(ErrorCode.CONFLICT,
+            throw ApplicationException.conflict(
                     "The pensum rule overlaps an existing rule for the same position, employee group and employment type.");
         }
 
@@ -106,10 +105,10 @@ public class PensumRuleService {
     @Transactional
     public PensumRuleResponse closeRule(Long id, ClosePensumRuleRequest request) {
         PensumRule rule = pensumRuleRepository.findById(id)
-                .orElseThrow(() -> new ApplicationException(ErrorCode.NOT_FOUND, "Pensum rule not found."));
+                .orElseThrow(() -> ApplicationException.notFound("pensum rule"));
 
         if (rule.getValidTo() != null) {
-            throw new ApplicationException(ErrorCode.CONFLICT,
+            throw ApplicationException.conflict(
                     "The pensum rule is already closed. Create a new rule instead of editing a closed one.");
         }
         if (request.validTo().isBefore(rule.getValidFrom())) {

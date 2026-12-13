@@ -75,7 +75,7 @@ class StudyProgramServiceTest {
 
 	@Test
 	void rejectsUnsupportedSortField() {
-		assertThatThrownBy(() -> service.getStudyPrograms(null, null, null, 0, 20, new String[]{"secretColumn,asc"}))
+		assertThatThrownBy(() -> service.getStudyPrograms(null, null, null, 0, 20, new String[]{"secretColumn:asc"}))
 				.isInstanceOf(ApplicationException.class)
 				.extracting(ex -> ((ApplicationException) ex).getErrorCode())
 				.isEqualTo(ErrorCode.VALIDATION_ERROR);
@@ -86,7 +86,7 @@ class StudyProgramServiceTest {
 		when(programRepository.findListItems(any(), any(), any(), any(Pageable.class)))
 				.thenReturn(new PageImpl<>(List.of()));
 
-		service.getStudyPrograms(1L, true, "  INFORMATYKA ", 0, 20, new String[]{"name,asc"});
+		service.getStudyPrograms(1L, true, "  INFORMATYKA ", 0, 20, new String[]{"name:asc"});
 
 		verify(programRepository).findListItems(eq(1L), eq(true), eq("%informatyka%"), any(Pageable.class));
 	}

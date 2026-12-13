@@ -56,7 +56,7 @@ class PensumControllerTest {
 	@Test
 	void unknownYearIsNotFound() throws Exception {
 		when(pensumService.recalculateYear(99L))
-				.thenThrow(new ApplicationException(ErrorCode.NOT_FOUND, "Academic year 99 does not exist."));
+				.thenThrow(ApplicationException.notFound("academic year"));
 
 		mockMvc.perform(post("/api/v1/academic-years/99/pensums/recalculate"))
 				.andExpect(status().isNotFound())
@@ -76,8 +76,8 @@ class PensumControllerTest {
 
 	@Test
 	void teacherWithoutEmploymentIsConflict() throws Exception {
-		when(pensumService.recalculateTeacher(7L, 3L)).thenThrow(new ApplicationException(ErrorCode.CONFLICT,
-				"Teacher 7 has no employment in academic year 2026/2027; the pensum was not calculated."));
+		when(pensumService.recalculateTeacher(7L, 3L)).thenThrow(ApplicationException.conflict(
+				"The teacher has no employment in this academic year; the pensum was not calculated."));
 
 		mockMvc.perform(post("/api/v1/teachers/7/pensums/recalculate").param("academicYearId", "3"))
 				.andExpect(status().isConflict())
@@ -98,13 +98,13 @@ class PensumControllerTest {
 	@Test
 	void pensumNotCalculatedIsNotFound() throws Exception {
 		when(pensumService.getPensum(7L, 3L)).thenThrow(new ApplicationException(ErrorCode.NOT_FOUND,
-				"The pensum of teacher 7 has not been calculated for academic year 2026/2027."));
+				"The pensum has not been calculated for this teacher and academic year."));
 
 		mockMvc.perform(get("/api/v1/teachers/7/pensums").param("academicYearId", "3"))
 				.andExpect(status().isNotFound())
 				.andExpect(jsonPath("$.code").value("NOT_FOUND"))
 				.andExpect(jsonPath("$.detail").value(
-						"The pensum of teacher 7 has not been calculated for academic year 2026/2027."));
+						"The pensum has not been calculated for this teacher and academic year."));
 	}
 
 	@Test

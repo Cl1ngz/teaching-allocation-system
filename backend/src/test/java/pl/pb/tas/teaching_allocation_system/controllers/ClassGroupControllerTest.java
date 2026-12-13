@@ -114,7 +114,7 @@ class ClassGroupControllerTest {
 	void getsOneGroup() throws Exception {
 		when(classGroupService.getGroup(11L)).thenReturn(group("L1"));
 		when(classGroupService.getGroup(12L))
-				.thenThrow(new ApplicationException(ErrorCode.NOT_FOUND, "Class group 12 does not exist."));
+				.thenThrow(ApplicationException.notFound("class group"));
 
 		mockMvc.perform(get("/api/v1/class-groups/11"))
 				.andExpect(status().isOk())
