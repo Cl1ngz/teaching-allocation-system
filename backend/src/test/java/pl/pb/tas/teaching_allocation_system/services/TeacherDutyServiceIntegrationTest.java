@@ -112,10 +112,11 @@ class TeacherDutyServiceIntegrationTest {
 
 		// Add duty without reductionHours -> uses default 45.00 -> effective drops to 195.00
 		TeacherDutyResponse added = teacherDutyService.createDuty(teacher.id(), new CreateTeacherDutyRequest(
-				year.getId(), headOfDept.id(), null, "Katedra"));
+				year.getId(), headOfDept.id(), null, "  Katedra "));
 		flushAndClear(entityManager);
 
 		assertThat(added.reductionHours()).isEqualByComparingTo("45.00");
+		assertThat(added.note()).isEqualTo("Katedra");
 		TeacherPensumResponse afterAdd = pensumService.getPensum(teacher.id(), year.getId());
 		assertThat(afterAdd.stale()).isFalse();
 		assertThat(afterAdd.reductionHours()).isEqualByComparingTo("45.00");

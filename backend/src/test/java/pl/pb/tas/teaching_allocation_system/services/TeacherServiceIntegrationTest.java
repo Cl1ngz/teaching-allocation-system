@@ -100,10 +100,13 @@ class TeacherServiceIntegrationTest {
 		AcademicDegree doctor = degreeRepository.findByCode("DR").orElseThrow();
 
 		TeacherDetail created = teacherService.createTeacher(
-				new CreateTeacherRequest("Jan", "Kowalski", "Jan.Kowalski@Test.Example", doctor.getId(), "SF37-1"));
+				new CreateTeacherRequest(" Jan ", " Kowalski ", " Jan.Kowalski@Test.Example ", doctor.getId(), " SF37-1 "));
 		flushAndClear(entityManager);
 
+		assertThat(created.firstName()).isEqualTo("Jan");
+		assertThat(created.lastName()).isEqualTo("Kowalski");
 		assertThat(created.email()).isEqualTo("jan.kowalski@test.example");
+		assertThat(created.usosId()).isEqualTo("SF37-1");
 		assertThat(created.currentUnitId()).isNull();
 		assertThat(created.currentUnitName()).isNull();
 		assertThat(created.employments()).isEmpty();

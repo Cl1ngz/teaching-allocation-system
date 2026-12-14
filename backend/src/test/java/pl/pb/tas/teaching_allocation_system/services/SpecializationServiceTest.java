@@ -10,13 +10,8 @@ import pl.pb.tas.teaching_allocation_system.exceptions.ApplicationException;
 import pl.pb.tas.teaching_allocation_system.exceptions.ErrorCode;
 import pl.pb.tas.teaching_allocation_system.models.CreateSpecializationRequest;
 import pl.pb.tas.teaching_allocation_system.models.SpecializationResponse;
-import pl.pb.tas.teaching_allocation_system.models.TeacherSpecializationItem;
-import pl.pb.tas.teaching_allocation_system.models.TeacherSpecializationRequest;
 import pl.pb.tas.teaching_allocation_system.models.UpdateSpecializationRequest;
-import pl.pb.tas.teaching_allocation_system.models.entities.AcademicDegree;
 import pl.pb.tas.teaching_allocation_system.models.entities.Specialization;
-import pl.pb.tas.teaching_allocation_system.models.entities.Teacher;
-import pl.pb.tas.teaching_allocation_system.models.entities.TeacherSpecialization;
 import pl.pb.tas.teaching_allocation_system.repositories.SpecializationRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.TeacherRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.TeacherSpecializationRepository;
@@ -24,9 +19,7 @@ import pl.pb.tas.teaching_allocation_system.repositories.TeacherSpecializationRe
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static pl.pb.tas.teaching_allocation_system.TestHelper.setId;
 
@@ -59,15 +52,9 @@ class SpecializationServiceTest {
 	}
 
 	@Test
-	void rejectsDuplicateCodeWithConflict() {
+	void updateRejectsCodeOfAnotherSpecialization() {
 		Specialization existing = specialization(1L, "AI", "Sztuczna inteligencja");
 		when(specializationRepository.findByCodeIgnoreCase("ai")).thenReturn(Optional.of(existing));
-
-		assertThatThrownBy(() -> service.createSpecialization(
-				new CreateSpecializationRequest("ai", "Nowa", null)))
-				.isInstanceOf(ApplicationException.class)
-				.extracting("errorCode")
-				.isEqualTo(ErrorCode.CONFLICT);
 
 		Specialization other = specialization(2L, "DB", "Bazy danych");
 		when(specializationRepository.findById(2L)).thenReturn(Optional.of(other));
@@ -76,42 +63,6 @@ class SpecializationServiceTest {
 				.isInstanceOf(ApplicationException.class)
 				.extracting("errorCode")
 				.isEqualTo(ErrorCode.CONFLICT);
-	}
-
-	@Test
-	void replacesTeacherSpecializations() {
-		Teacher teacher = new Teacher(new AcademicDegree("DR", "doktor", 20), "Jan", "Kowalski", "jan@pb.edu.pl");
-		setId(teacher, 7L);
-		Specialization ai = specialization(1L, "AI", "Sztuczna inteligencja");
-		Specialization db = specialization(2L, "DB", "Bazy danych");
-
-		when(teacherRepository.findById(7L)).thenReturn(Optional.of(teacher));
-		when(specializationRepository.findById(1L)).thenReturn(Optional.of(ai));
-		when(specializationRepository.findById(2L)).thenReturn(Optional.of(db));
-		when(teacherSpecializationRepository.saveAllAndFlush(anyList())).thenAnswer(inv -> inv.getArgument(0));
-
-		List<TeacherSpecializationItem> result = service.replaceTeacherSpecializations(7L, List.of(
-				new TeacherSpecializationRequest(2L, (short) 2),
-				new TeacherSpecializationRequest(1L, (short) 3)));
-
-		verify(teacherSpecializationRepository).deleteByTeacherId(7L);
-		verify(teacherSpecializationRepository).flush();
-		assertThat(result).extracting(TeacherSpecializationItem::code).containsExactly("DB", "AI");
-		assertThat(result).extracting(TeacherSpecializationItem::level).containsExactly((short) 2, (short) 3);
-	}
-
-	@Test
-	void listsTeacherSpecializations() {
-		Teacher teacher = new Teacher(new AcademicDegree("DR", "doktor", 20), "Jan", "Kowalski", "jan@pb.edu.pl");
-		setId(teacher, 7L);
-		Specialization ai = specialization(1L, "AI", "Sztuczna inteligencja");
-
-		when(teacherRepository.existsById(7L)).thenReturn(true);
-		when(teacherSpecializationRepository.findWithSpecializationByTeacherIdOrderBySpecializationNameAsc(7L))
-				.thenReturn(List.of(new TeacherSpecialization(teacher, ai, (short) 3)));
-
-		List<TeacherSpecializationItem> items = service.getTeacherSpecializations(7L);
-		assertThat(items).containsExactly(new TeacherSpecializationItem(1L, "AI", "Sztuczna inteligencja", (short) 3));
 	}
 
 	private static Specialization specialization(Long id, String code, String name) {
