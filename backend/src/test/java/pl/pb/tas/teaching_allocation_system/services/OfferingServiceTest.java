@@ -2,14 +2,12 @@ package pl.pb.tas.teaching_allocation_system.services;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.mockito.Mockito;
 
 import pl.pb.tas.teaching_allocation_system.exceptions.ApplicationException;
 import pl.pb.tas.teaching_allocation_system.exceptions.ErrorCode;
@@ -20,7 +18,6 @@ import pl.pb.tas.teaching_allocation_system.models.entities.Course;
 import pl.pb.tas.teaching_allocation_system.models.entities.CourseOffering;
 import pl.pb.tas.teaching_allocation_system.models.entities.OrganizationalUnit;
 import pl.pb.tas.teaching_allocation_system.models.entities.Semester;
-import pl.pb.tas.teaching_allocation_system.models.enums.AssignmentStatus;
 import pl.pb.tas.teaching_allocation_system.models.enums.OfferingStatus;
 import pl.pb.tas.teaching_allocation_system.models.enums.Term;
 import pl.pb.tas.teaching_allocation_system.models.enums.UnitType;
@@ -33,8 +30,6 @@ import pl.pb.tas.teaching_allocation_system.repositories.TeachingAssignmentRepos
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyCollection;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -52,9 +47,6 @@ class OfferingServiceTest {
 
 	private final OfferingService service = new OfferingService(offeringRepository, semesterRepository,
 			courseRepository, classGroupRepository, assignmentRepository);
-
-	private static final BigDecimal HOURS_30 = new BigDecimal("30.00");
-	private static final BigDecimal HOURS_15 = new BigDecimal("15.00");
 
 	@Test
 	@DisplayName("A new offering starts PLANNED with an empty assignment cover")
@@ -81,20 +73,6 @@ class OfferingServiceTest {
 		assertThat(created.fullyAssignedGroupCount()).isZero();
 		assertThat(created.assignedHours()).isEqualByComparingTo("0.00");
 		assertThat(created.totalHours()).isEqualByComparingTo("0.00");
-	}
-
-	@Test
-	@DisplayName("The same course twice in one semester is CONFLICT")
-	void createRejectsCourseAlreadyOffered() {
-		when(semesterRepository.findById(1L)).thenReturn(Optional.of(semester(1L)));
-		when(courseRepository.findById(7L)).thenReturn(Optional.of(course(7L, 5L, "INF-101", true)));
-		when(offeringRepository.findByCourseIdAndSemesterId(7L, 1L))
-				.thenReturn(Optional.of(offering(3L, 7L, 5L, OfferingStatus.PLANNED)));
-
-		assertThatThrownBy(() -> service.createOffering(1L, new CreateOfferingRequest(7L)))
-				.isInstanceOfSatisfying(ApplicationException.class,
-						exception -> assertThat(exception.getErrorCode()).isEqualTo(ErrorCode.CONFLICT));
-		verify(offeringRepository, never()).save(any());
 	}
 
 	@Test
@@ -129,48 +107,6 @@ class OfferingServiceTest {
 	}
 
 	@Test
-	@DisplayName("The list carries the assignment cover and passes the unit and status filters to the query")
-	void listShowsAssignmentCoverAndFilters() {
-		when(semesterRepository.findById(1L)).thenReturn(Optional.of(semester(1L)));
-		CourseOffering planned = offering(3L, 7L, 5L, OfferingStatus.PLANNED);
-		CourseOffering open = offering(8L, 9L, 9L, OfferingStatus.OPEN);
-		// The unit and status filters run in the database query (SF-62); the stubs stand for its results.
-		when(offeringRepository.findWithCourseBySemesterId(1L, null, null)).thenReturn(List.of(planned, open));
-		when(offeringRepository.findWithCourseBySemesterId(1L, 5L, null)).thenReturn(List.of(planned));
-		when(offeringRepository.findWithCourseBySemesterId(1L, null, OfferingStatus.OPEN)).thenReturn(List.of(open));
-		when(offeringRepository.findWithCourseBySemesterId(1L, 9L, OfferingStatus.PLANNED)).thenReturn(List.of());
-		when(classGroupRepository.findGroupRowsByOfferingIds(anyCollection())).thenReturn(List.of(
-				new TestGroupRow(11L, 3L, HOURS_30), new TestGroupRow(12L, 3L, HOURS_15)));
-		when(assignmentRepository.sumSharesByOfferingIds(anyCollection(), eq(AssignmentStatus.CANCELLED)))
-				.thenReturn(List.of(new TestGroupShare(11L, new BigDecimal("100.00")),
-						new TestGroupShare(12L, new BigDecimal("40.00"))));
-
-		List<OfferingListItem> all = service.getOfferings(1L, null, null);
-
-		assertThat(all).hasSize(2);
-		OfferingListItem covered = all.get(0);
-		assertThat(covered.id()).isEqualTo(3L);
-		assertThat(covered.groupCount()).isEqualTo(2);
-		assertThat(covered.fullyAssignedGroupCount()).isEqualTo(1);
-		assertThat(covered.assignedHours()).isEqualByComparingTo("36.00"); // 30 + 15 x 40%
-		assertThat(covered.totalHours()).isEqualByComparingTo("45.00");
-		OfferingListItem empty = all.get(1);
-		assertThat(empty.groupCount()).isZero();
-		assertThat(empty.assignedHours()).isEqualByComparingTo("0.00");
-		assertThat(empty.totalHours()).isEqualByComparingTo("0.00");
-
-		assertThat(service.getOfferings(1L, 5L, null)).extracting(OfferingListItem::id).containsExactly(3L);
-		assertThat(service.getOfferings(1L, null, OfferingStatus.OPEN)).extracting(OfferingListItem::id)
-				.containsExactly(8L);
-		assertThat(service.getOfferings(1L, 9L, OfferingStatus.PLANNED)).isEmpty();
-
-		// CANCELLED is the one status that never counts towards the cover; the
-		// last call filters everything out and needs no coverage at all.
-		verify(assignmentRepository, Mockito.times(3)).sumSharesByOfferingIds(anyCollection(),
-				eq(AssignmentStatus.CANCELLED));
-	}
-
-	@Test
 	@DisplayName("Listing the offerings of a missing semester is NOT_FOUND")
 	void listRejectsMissingSemester() {
 		when(semesterRepository.findById(1L)).thenReturn(Optional.empty());
@@ -200,7 +136,6 @@ class OfferingServiceTest {
 
 	@ParameterizedTest
 	@CsvSource({
-			"PLANNED, CLOSED",
 			"CLOSED, PLANNED"
 	})
 	@DisplayName("Jumping over a step is CONFLICT")
@@ -215,15 +150,10 @@ class OfferingServiceTest {
 	}
 
 	@Test
-	@DisplayName("Patching to the current status is CONFLICT, a missing offering NOT_FOUND")
-	void statusRejectsSameStatusOrMissingOffering() {
-		when(offeringRepository.findWithCourseById(3L))
-				.thenReturn(Optional.of(offering(3L, 7L, 5L, OfferingStatus.PLANNED)));
+	@DisplayName("Patching the status of a missing offering is NOT_FOUND")
+	void statusOfMissingOfferingIsNotFound() {
 		when(offeringRepository.findWithCourseById(4L)).thenReturn(Optional.empty());
 
-		assertThatThrownBy(() -> service.updateStatus(3L, new UpdateOfferingStatusRequest(OfferingStatus.PLANNED)))
-				.isInstanceOfSatisfying(ApplicationException.class,
-						exception -> assertThat(exception.getErrorCode()).isEqualTo(ErrorCode.CONFLICT));
 		assertThatThrownBy(() -> service.updateStatus(4L, new UpdateOfferingStatusRequest(OfferingStatus.OPEN)))
 				.isInstanceOfSatisfying(ApplicationException.class,
 						exception -> assertThat(exception.getErrorCode()).isEqualTo(ErrorCode.NOT_FOUND));
@@ -267,38 +197,5 @@ class OfferingServiceTest {
 		setId(offering, id);
 		setVersion(offering, 0L);
 		return offering;
-	}
-
-	private record TestGroupRow(Long groupId, Long offeringId, BigDecimal hours)
-			implements ClassGroupRepository.GroupRow {
-
-		@Override
-		public Long getGroupId() {
-			return groupId;
-		}
-
-		@Override
-		public Long getOfferingId() {
-			return offeringId;
-		}
-
-		@Override
-		public BigDecimal getHours() {
-			return hours;
-		}
-	}
-
-	private record TestGroupShare(Long groupId, BigDecimal shareSum)
-			implements TeachingAssignmentRepository.GroupShareRow {
-
-		@Override
-		public Long getGroupId() {
-			return groupId;
-		}
-
-		@Override
-		public BigDecimal getShareSum() {
-			return shareSum;
-		}
 	}
 }

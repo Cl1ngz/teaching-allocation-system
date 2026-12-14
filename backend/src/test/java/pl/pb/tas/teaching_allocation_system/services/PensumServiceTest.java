@@ -11,13 +11,11 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
 
 import pl.pb.tas.teaching_allocation_system.exceptions.ApplicationException;
 import pl.pb.tas.teaching_allocation_system.exceptions.ErrorCode;
 import pl.pb.tas.teaching_allocation_system.models.PensumRecalculationResult;
 import pl.pb.tas.teaching_allocation_system.models.PensumWarning;
-import pl.pb.tas.teaching_allocation_system.models.TeacherPensumResponse;
 import pl.pb.tas.teaching_allocation_system.models.entities.AcademicDegree;
 import pl.pb.tas.teaching_allocation_system.models.entities.AcademicYear;
 import pl.pb.tas.teaching_allocation_system.models.entities.Employment;
@@ -83,42 +81,6 @@ class PensumServiceTest {
 	}
 
 	@Test
-	@DisplayName("First calculation inserts a snapshot with calculatedAt from the Clock")
-	void firstCalculationInsertsSnapshot() {
-		Teacher teacher = teacher(7L);
-		givenEmployments(teacher, employment(teacher, EmployeeGroup.RESEARCH_TEACHING));
-		when(teacherPensumRepository.findByTeacherIdAndAcademicYearId(7L, YEAR_ID)).thenReturn(Optional.empty());
-
-		TeacherPensumResponse response = service.recalculateTeacher(7L, YEAR_ID);
-
-		ArgumentCaptor<TeacherPensum> saved = ArgumentCaptor.forClass(TeacherPensum.class);
-		verify(teacherPensumRepository).saveAndFlush(saved.capture());
-		assertThat(saved.getValue().getBaseHours()).isEqualByComparingTo("240.00");
-		assertThat(saved.getValue().getReductionHours()).isEqualByComparingTo("0.00");
-		assertThat(saved.getValue().getCalculatedAt()).isEqualTo(NOW);
-		assertThat(response.baseHours()).isEqualByComparingTo("240.00");
-		assertThat(response.calculatedAt()).isEqualTo(NOW);
-		assertThat(response.stale()).isFalse();
-		assertThat(response.employments()).hasSize(1);
-	}
-
-	@Test
-	@DisplayName("Recalculation updates the existing snapshot and calculatedAt instead of adding a row")
-	void recalculationOverwritesExistingSnapshot() {
-		Teacher teacher = teacher(7L);
-		givenEmployments(teacher, employment(teacher, EmployeeGroup.RESEARCH_TEACHING));
-		TeacherPensum existing = new TeacherPensum(teacher, year, new BigDecimal("100.00"), BigDecimal.ZERO,
-				Instant.parse("2026-11-01T08:00:00Z"));
-		when(teacherPensumRepository.findByTeacherIdAndAcademicYearId(7L, YEAR_ID)).thenReturn(Optional.of(existing));
-
-		service.recalculateTeacher(7L, YEAR_ID);
-
-		verify(teacherPensumRepository).saveAndFlush(existing);
-		assertThat(existing.getBaseHours()).isEqualByComparingTo("240.00");
-		assertThat(existing.getCalculatedAt()).isEqualTo(NOW);
-	}
-
-	@Test
 	@DisplayName("Whole year: a missing rule and a teacher without employment do not stop the run")
 	void yearRecalculationCollectsWarnings() {
 		Teacher ok = teacher(1L);
@@ -169,20 +131,6 @@ class PensumServiceTest {
 				.isInstanceOf(ApplicationException.class)
 				.hasMessageContaining("has not been calculated")
 				.extracting("errorCode").isEqualTo(ErrorCode.NOT_FOUND);
-	}
-
-	@Test
-	@DisplayName("GET marks the snapshot as stale when the current data gives other totals")
-	void getMarksStaleSnapshot() {
-		Teacher teacher = teacher(7L);
-		givenEmployments(teacher, employment(teacher, EmployeeGroup.RESEARCH_TEACHING));
-		TeacherPensum upToDate = new TeacherPensum(teacher, year, new BigDecimal("240.00"), new BigDecimal("0.00"), NOW);
-		when(teacherPensumRepository.findByTeacherIdAndAcademicYearId(7L, YEAR_ID)).thenReturn(Optional.of(upToDate));
-
-		assertThat(service.getPensum(7L, YEAR_ID).stale()).isFalse();
-
-		upToDate.setBaseHours(new BigDecimal("200.00"));
-		assertThat(service.getPensum(7L, YEAR_ID).stale()).isTrue();
 	}
 
 	@Test

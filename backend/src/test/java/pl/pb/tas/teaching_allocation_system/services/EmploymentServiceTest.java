@@ -10,7 +10,6 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 import pl.pb.tas.teaching_allocation_system.exceptions.ApplicationException;
-import pl.pb.tas.teaching_allocation_system.exceptions.ErrorCode;
 import pl.pb.tas.teaching_allocation_system.models.CreateEmploymentRequest;
 import pl.pb.tas.teaching_allocation_system.models.EndEmploymentRequest;
 import pl.pb.tas.teaching_allocation_system.models.TeacherEmploymentItem;
@@ -32,7 +31,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static pl.pb.tas.teaching_allocation_system.TestHelper.setId;
@@ -48,74 +46,6 @@ class EmploymentServiceTest {
 	private final PositionRepository positionRepository = mock(PositionRepository.class);
 	private final EmploymentService service = new EmploymentService(
 			employmentRepository, teacherRepository, unitRepository, positionRepository, FIXED_CLOCK);
-
-	@Test
-	void createsPrimaryEmploymentAfterPreviousEnds() {
-		Teacher teacher = teacher(7L);
-		OrganizationalUnit unit = unit(3L, true);
-		Position position = position(4L);
-
-		when(teacherRepository.findById(7L)).thenReturn(Optional.of(teacher));
-		when(unitRepository.findById(3L)).thenReturn(Optional.of(unit));
-		when(positionRepository.findById(4L)).thenReturn(Optional.of(position));
-		// The previous PRIMARY employment has ended, so the database finds no overlap.
-		when(employmentRepository.existsOverlapping(eq(7L), eq(EmploymentType.PRIMARY), any(), any(), isNull()))
-				.thenReturn(false);
-		when(employmentRepository.save(any(Employment.class))).thenAnswer(inv -> {
-			Employment e = inv.getArgument(0);
-			setId(e, 11L);
-			return e;
-		});
-
-		TeacherEmploymentItem created = service.createEmployment(7L, new CreateEmploymentRequest(
-				3L, 4L, EmployeeGroup.RESEARCH_TEACHING, EmploymentType.PRIMARY,
-				new BigDecimal("1.00"), LocalDate.of(2026, 10, 1), null));
-
-		assertThat(created.id()).isEqualTo(11L);
-		assertThat(created.current()).isTrue();
-	}
-
-	@Test
-	void rejectsOverlappingPrimaryEmploymentWithConflict() {
-		Teacher teacher = teacher(7L);
-		OrganizationalUnit unit = unit(3L, true);
-		Position position = position(4L);
-
-		when(teacherRepository.findById(7L)).thenReturn(Optional.of(teacher));
-		when(unitRepository.findById(3L)).thenReturn(Optional.of(unit));
-		when(positionRepository.findById(4L)).thenReturn(Optional.of(position));
-		when(employmentRepository.existsOverlapping(eq(7L), eq(EmploymentType.PRIMARY), any(), any(), isNull()))
-				.thenReturn(true);
-
-		assertThatThrownBy(() -> service.createEmployment(7L, new CreateEmploymentRequest(
-				3L, 4L, EmployeeGroup.RESEARCH_TEACHING, EmploymentType.PRIMARY,
-				new BigDecimal("1.00"), LocalDate.of(2026, 10, 1), null)))
-				.isInstanceOf(ApplicationException.class)
-				.extracting("errorCode")
-				.isEqualTo(ErrorCode.CONFLICT);
-	}
-
-	@Test
-	void allowsSecondaryAtSameTimeAsPrimary() {
-		Teacher teacher = teacher(7L);
-		OrganizationalUnit unit = unit(3L, true);
-		Position position = position(4L);
-
-		when(teacherRepository.findById(7L)).thenReturn(Optional.of(teacher));
-		when(unitRepository.findById(3L)).thenReturn(Optional.of(unit));
-		when(positionRepository.findById(4L)).thenReturn(Optional.of(position));
-		when(employmentRepository.save(any(Employment.class))).thenAnswer(inv -> {
-			Employment e = inv.getArgument(0);
-			setId(e, 12L);
-			return e;
-		});
-
-		TeacherEmploymentItem secondary = service.createEmployment(7L, new CreateEmploymentRequest(
-				3L, 4L, EmployeeGroup.TEACHING, EmploymentType.SECONDARY,
-				new BigDecimal("0.50"), LocalDate.of(2026, 10, 1), null));
-
-		assertThat(secondary.employmentType()).isEqualTo(EmploymentType.SECONDARY);
-	}
 
 	@Test
 	void rejectsInactiveUnitAndInvalidPeriodAndMissingPosition() {

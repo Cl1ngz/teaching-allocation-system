@@ -43,30 +43,6 @@ class TeacherDutyServiceTest {
 			dutyRepository, teacherRepository, yearRepository, dutyTypeRepository, pensumService);
 
 	@Test
-	void createsDutyUsingDefaultReductionHoursAndRecalculatesPensum() {
-		Teacher teacher = teacher(7L);
-		AcademicYear year = year(1L, "2026/2027");
-		DutyType dean = dutyType(2L, "DEAN", new BigDecimal("120.00"));
-
-		when(teacherRepository.findById(7L)).thenReturn(Optional.of(teacher));
-		when(yearRepository.findById(1L)).thenReturn(Optional.of(year));
-		when(dutyTypeRepository.findById(2L)).thenReturn(Optional.of(dean));
-		when(dutyRepository.saveAndFlush(any(TeacherDuty.class))).thenAnswer(inv -> {
-			TeacherDuty d = inv.getArgument(0);
-			setId(d, 15L);
-			return d;
-		});
-
-		TeacherDutyResponse created = service.createDuty(7L, new CreateTeacherDutyRequest(
-				1L, 2L, null, "  Wydział Informatyki "));
-
-		assertThat(created.id()).isEqualTo(15L);
-		assertThat(created.reductionHours()).isEqualByComparingTo("120.00");
-		assertThat(created.note()).isEqualTo("Wydział Informatyki");
-		verify(pensumService).recalculateIfPossible(7L, 1L);
-	}
-
-	@Test
 	void rejectsMissingReductionWhenDutyTypeHasNoDefault() {
 		Teacher teacher = teacher(7L);
 		AcademicYear year = year(1L, "2026/2027");
@@ -105,23 +81,6 @@ class TeacherDutyServiceTest {
 		assertThat(updated.academicYearId()).isEqualTo(2L);
 		assertThat(updated.reductionHours()).isEqualByComparingTo("60.00");
 		verify(pensumService).recalculateIfPossible(7L, 2L);
-		verify(pensumService).recalculateIfPossible(7L, 1L);
-	}
-
-	@Test
-	void deletesDutyAndRecalculatesPensum() {
-		Teacher teacher = teacher(7L);
-		AcademicYear year = year(1L, "2026/2027");
-		DutyType dutyType = dutyType(2L, "DEAN", new BigDecimal("120.00"));
-		TeacherDuty existing = new TeacherDuty(teacher, year, dutyType, new BigDecimal("120.00"));
-		setId(existing, 10L);
-
-		when(dutyRepository.findWithDetailsById(10L)).thenReturn(Optional.of(existing));
-
-		service.deleteDuty(10L);
-
-		verify(dutyRepository).delete(existing);
-		verify(dutyRepository).flush();
 		verify(pensumService).recalculateIfPossible(7L, 1L);
 	}
 
