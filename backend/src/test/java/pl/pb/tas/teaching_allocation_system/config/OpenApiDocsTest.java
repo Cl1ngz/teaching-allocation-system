@@ -163,4 +163,16 @@ class OpenApiDocsTest {
                 .andExpect(jsonPath("$.components.schemas.HealthResponse.properties.status").exists())
                 .andExpect(jsonPath("$.components.schemas.HealthResponse.properties.timestamp").exists());
     }
+
+    @Test
+    @DisplayName("Workload list keeps its example and typed schema under application/json (SF-57)")
+    void workloadListKeepsExampleAndSchema() throws Exception {
+        String ok = "$.paths['/api/v1/academic-years/{academicYearId}/workloads'].get.responses['200']"
+                + ".content['application/json']";
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath(ok + ".schema['$ref']",
+                        is("#/components/schemas/PageResponseTeacherWorkloadListItem")))
+                .andExpect(jsonPath(ok + ".example.totalElements", is(1)));
+    }
 }

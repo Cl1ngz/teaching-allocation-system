@@ -51,8 +51,8 @@ public class TeacherController {
 			description = "Returns a paginated list with the active primary employment and optional active, unitId and q filters.")
 	@ApiResponses({
 			@ApiResponse(responseCode = "200", description = "Paginated teacher list",
-					content = @Content(mediaType = "application/json",
-							schema = @Schema(implementation = PageResponse.class))),
+					useReturnTypeSchema = true,
+					content = @Content(mediaType = "application/json")),
 			@ApiResponse(responseCode = "400", description = "Invalid pagination/sorting/filter parameter or malformed request (VALIDATION_ERROR, MALFORMED_REQUEST)",
 					content = @Content(mediaType = "application/problem+json",
 							schema = @Schema(implementation = ApiErrorResponse.class),

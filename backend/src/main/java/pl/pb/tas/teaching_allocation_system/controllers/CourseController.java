@@ -50,8 +50,8 @@ public class CourseController {
 			description = "Paginated course catalogue with optional unit, study program, active and search filters.")
 	@ApiResponses({
 			@ApiResponse(responseCode = "200", description = "Paginated course list",
-					content = @Content(mediaType = "application/json",
-							schema = @Schema(implementation = PageResponse.class))),
+					useReturnTypeSchema = true,
+					content = @Content(mediaType = "application/json")),
 			@ApiResponse(responseCode = "400",
 					description = "Invalid pagination/sorting/filter parameter or malformed request (VALIDATION_ERROR, MALFORMED_REQUEST)",
 					content = @Content(mediaType = "application/problem+json",
