@@ -40,30 +40,7 @@ To run the automated test suite:
 
 ## API Endpoints
 
-### 1. Hello Endpoint (System Verification)
-
-Basic diagnostic endpoint to verify backend operation and HTTP connectivity between the frontend and server.
-
-- **URL:** `/api/v1/hello`
-- **Method:** `GET`
-- **Authentication:** None (Public)
-- **Response HTTP Code:** `200 OK`
-- **Response Format:** `application/json`
-- **Response Body Example:**
-
-```json
-{
-  "message": "Teaching Allocation System API"
-}
-```
-
-**Curl Example:**
-
-```bash
-curl -i http://localhost:8080/api/v1/hello
-```
-
-### 2. Health Endpoint
+### 1. Health Endpoint
 
 System health check endpoint.
 
@@ -79,7 +56,7 @@ System health check endpoint.
 curl -i http://localhost:8080/api/v1/health
 ```
 
-### 3. Teacher List Endpoint
+### 2. Teacher List Endpoint
 
 Returns a paginated list of academic teachers with the active primary employment.
 
@@ -99,7 +76,7 @@ Returns a paginated list of academic teachers with the active primary employment
 curl -i "http://localhost:8080/api/v1/teachers?page=0&size=20&sort=lastName:asc&sort=firstName:asc"
 ```
 
-### 4. Course Endpoints
+### 3. Course Endpoints
 
 Course catalogue: paginated list, details, create, full update and
 activation state changes. Errors are returned as problem+json with a stable

@@ -57,7 +57,6 @@ class OpenApiDocsTest {
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.info.title", is("Teaching Allocation System API")))
-                .andExpect(jsonPath("$.paths['/api/v1/hello']").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/health']").exists());
     }
 }
