@@ -1,6 +1,6 @@
 package pl.pb.tas.teaching_allocation_system.controllers;
 
-import java.net.URI;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
@@ -34,10 +34,13 @@ import pl.pb.tas.teaching_allocation_system.models.UpdateClassGroupRequest;
 import pl.pb.tas.teaching_allocation_system.services.ClassGroupService;
 
 @RestController
-@RequestMapping("/api/v1")
+@RequestMapping(ClassGroupController.API_V1)
 @Validated
 @Tag(name = "Class groups", description = "Groups of an offered course and their assignment cover")
 public class ClassGroupController {
+
+	static final String API_V1 = "/api/v1";
+	private static final String CLASS_GROUP_BY_ID_PATH = "/class-groups/{id}";
 
 	private static final String GROUP_EXAMPLE = """
 			{
@@ -106,7 +109,11 @@ public class ClassGroupController {
 			@Valid @RequestBody CreateClassGroupRequest request) {
 		ClassGroupListItem created = classGroupService.createGroup(id, request);
 		return ResponseEntity
-				.created(URI.create("/api/v1/class-groups/" + created.id()))
+				.created(ServletUriComponentsBuilder.fromCurrentContextPath()
+						.path(API_V1)
+						.path(CLASS_GROUP_BY_ID_PATH)
+						.buildAndExpand(created.id())
+						.toUri())
 				.body(created);
 	}
 
@@ -171,7 +178,7 @@ public class ClassGroupController {
 		return classGroupService.getGroups(id);
 	}
 
-	@GetMapping("/class-groups/{id}")
+	@GetMapping(CLASS_GROUP_BY_ID_PATH)
 	@Operation(summary = "Group details",
 			description = "One group with its class type, the summed DRAFT and APPROVED assignment shares "
 					+ "and the unallocated hours, the same data as one item of the offering's group list. "
@@ -198,7 +205,7 @@ public class ClassGroupController {
 		return classGroupService.getGroup(id);
 	}
 
-	@PutMapping("/class-groups/{id}")
+	@PutMapping(CLASS_GROUP_BY_ID_PATH)
 	@Operation(summary = "Edit a group",
 			description = "Changes the hours and the student count. The version must match the group's "
 					+ "current version, otherwise the request is rejected as stale.")

@@ -1,6 +1,6 @@
 package pl.pb.tas.teaching_allocation_system.controllers;
 
-import java.net.URI;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import java.util.List;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -30,9 +30,12 @@ import pl.pb.tas.teaching_allocation_system.models.UpdateEmploymentRequest;
 import pl.pb.tas.teaching_allocation_system.services.EmploymentService;
 
 @RestController
-@RequestMapping("/api/v1")
+@RequestMapping(EmploymentController.API_V1)
 @Tag(name = "Employments", description = "Teacher employment history")
 public class EmploymentController {
+
+	static final String API_V1 = "/api/v1";
+	private static final String EMPLOYMENT_BY_ID_PATH = "/employments/{id}";
 
 	private final EmploymentService employmentService;
 
@@ -96,11 +99,15 @@ public class EmploymentController {
 			@Valid @RequestBody CreateEmploymentRequest request) {
 		TeacherEmploymentItem created = employmentService.createEmployment(teacherId, request);
 		return ResponseEntity
-				.created(URI.create("/api/v1/employments/" + created.id()))
+				.created(ServletUriComponentsBuilder.fromCurrentContextPath()
+						.path(API_V1)
+						.path(EMPLOYMENT_BY_ID_PATH)
+						.buildAndExpand(created.id())
+						.toUri())
 				.body(created);
 	}
 	
-	@GetMapping("/employments/{id}")
+	@GetMapping(EMPLOYMENT_BY_ID_PATH)
 	@Operation(
 			summary = "Employment details",
 			description = "Returns a single employment record with unit and position.")
@@ -126,7 +133,7 @@ public class EmploymentController {
 		return employmentService.getEmployment(id);
 	}
 
-	@PutMapping("/employments/{id}")
+	@PutMapping(EMPLOYMENT_BY_ID_PATH)
 	@Operation(
 			summary = "Update an employment",
 			description = "Updates unit, position, staff group, employment type, FTE and validity dates.")

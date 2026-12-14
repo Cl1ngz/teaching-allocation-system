@@ -116,7 +116,7 @@ class OrganizationalUnitControllerTest {
                                 }
                                 """))
                 .andExpect(status().isCreated())
-                .andExpect(header().string("Location", "/api/v1/organizational-units/3"))
+                .andExpect(header().string("Location", "http://localhost/api/v1/organizational-units/3"))
                 .andExpect(jsonPath("$.id").value(3));
     }
 

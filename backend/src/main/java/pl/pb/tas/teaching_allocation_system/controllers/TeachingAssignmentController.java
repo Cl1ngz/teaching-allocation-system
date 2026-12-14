@@ -1,6 +1,6 @@
 package pl.pb.tas.teaching_allocation_system.controllers;
 
-import java.net.URI;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import java.util.List;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -31,9 +31,12 @@ import pl.pb.tas.teaching_allocation_system.models.UpdateAssignmentRequest;
 import pl.pb.tas.teaching_allocation_system.services.TeachingAssignmentService;
 
 @RestController
-@RequestMapping("/api/v1")
+@RequestMapping(TeachingAssignmentController.API_V1)
 @Tag(name = "Teaching assignments", description = "Teachers assigned to class groups with percentage shares")
 public class TeachingAssignmentController {
+
+	static final String API_V1 = "/api/v1";
+	private static final String ASSIGNMENT_BY_ID_PATH = "/assignments/{id}";
 
 	private static final String ASSIGNMENT_EXAMPLE = """
 			{
@@ -322,11 +325,15 @@ public class TeachingAssignmentController {
 			@Valid @RequestBody CreateAssignmentRequest request) {
 		AssignmentItem created = assignmentService.createAssignment(groupId, request);
 		return ResponseEntity
-				.created(URI.create("/api/v1/assignments/" + created.id()))
+				.created(ServletUriComponentsBuilder.fromCurrentContextPath()
+						.path(API_V1)
+						.path(ASSIGNMENT_BY_ID_PATH)
+						.buildAndExpand(created.id())
+						.toUri())
 				.body(created);
 	}
 
-	@GetMapping("/assignments/{id}")
+	@GetMapping(ASSIGNMENT_BY_ID_PATH)
 	@Operation(summary = "Get an assignment")
 	@ApiResponses({
 			@ApiResponse(responseCode = "200", description = "The assignment",
@@ -351,7 +358,7 @@ public class TeachingAssignmentController {
 		return assignmentService.getAssignment(id);
 	}
 
-	@PatchMapping("/assignments/{id}")
+	@PatchMapping(ASSIGNMENT_BY_ID_PATH)
 	@Operation(summary = "Change the share of a DRAFT assignment",
 			description = "Only DRAFT assignments can be edited. version must match the current version; "
 					+ "the new share must keep the group's non-cancelled shares at most 100.")

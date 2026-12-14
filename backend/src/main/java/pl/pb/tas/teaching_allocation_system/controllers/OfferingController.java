@@ -1,6 +1,6 @@
 package pl.pb.tas.teaching_allocation_system.controllers;
 
-import java.net.URI;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import java.util.List;
 
 import org.springframework.http.ResponseEntity;
@@ -33,10 +33,13 @@ import pl.pb.tas.teaching_allocation_system.models.enums.OfferingStatus;
 import pl.pb.tas.teaching_allocation_system.services.OfferingService;
 
 @RestController
-@RequestMapping("/api/v1")
+@RequestMapping(OfferingController.API_V1)
 @Validated
 @Tag(name = "Course offerings", description = "Courses offered in a semester")
 public class OfferingController {
+
+	static final String API_V1 = "/api/v1";
+	private static final String OFFERING_BY_ID_PATH = "/offerings/{id}";
 
 	private static final String OFFERING_EXAMPLE = """
 			{
@@ -103,7 +106,11 @@ public class OfferingController {
 			@Valid @RequestBody CreateOfferingRequest request) {
 		OfferingListItem created = offeringService.createOffering(semesterId, request);
 		return ResponseEntity
-				.created(URI.create("/api/v1/offerings/" + created.id()))
+				.created(ServletUriComponentsBuilder.fromCurrentContextPath()
+						.path(API_V1)
+						.path(OFFERING_BY_ID_PATH)
+						.buildAndExpand(created.id())
+						.toUri())
 				.body(created);
 	}
 
@@ -135,7 +142,7 @@ public class OfferingController {
 		return offeringService.getOfferings(semesterId, unitId, status);
 	}
 
-	@GetMapping("/offerings/{id}")
+	@GetMapping(OFFERING_BY_ID_PATH)
 	@Operation(summary = "Offering details",
 			description = "One offering with the course and its assignment cover, the same data as one "
 					+ "item of the semester list. CANCELLED assignments are ignored.")
@@ -161,7 +168,7 @@ public class OfferingController {
 		return offeringService.getOffering(id);
 	}
 
-	@PatchMapping("/offerings/{id}")
+	@PatchMapping(OFFERING_BY_ID_PATH)
 	@Operation(summary = "Change the offering status",
 			description = "Moves the status one step: PLANNED <-> OPEN <-> CLOSED. The same status and "
 					+ "jumps over a step are rejected.")
