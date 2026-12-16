@@ -127,31 +127,6 @@ public class OrganizationalUnitController {
             }
             """;
 
-    private static final String SERVICE_UNAVAILABLE_EXAMPLE = """
-            {
-              "type": "about:blank",
-              "title": "Service Unavailable",
-              "status": 503,
-              "detail": "The service is temporarily unavailable. Try again later.",
-              "instance": "/api/v1/organizational-units",
-              "code": "SERVICE_UNAVAILABLE",
-              "timestamp": "2026-12-06T19:30:25Z",
-              "errorId": "f47ac10b-58cc-4372-a567-0e02b2c3d479"
-            }
-            """;
-
-    private static final String INTERNAL_ERROR_EXAMPLE = """
-            {
-              "type": "about:blank",
-              "title": "Internal Server Error",
-              "status": 500,
-              "detail": "An unexpected error occurred.",
-              "instance": "/api/v1/organizational-units",
-              "code": "INTERNAL_ERROR",
-              "timestamp": "2026-12-06T19:30:30Z",
-              "errorId": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d"
-            }
-            """;
 
     private final OrganizationalUnitService unitService;
 
@@ -173,14 +148,6 @@ public class OrganizationalUnitController {
                     content = @Content(mediaType = "application/problem+json",
                             schema = @Schema(implementation = ApiErrorResponse.class),
                             examples = @ExampleObject(value = VALIDATION_ERROR_EXAMPLE))),
-            @ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-                    content = @Content(mediaType = "application/problem+json",
-                            schema = @Schema(implementation = ApiErrorResponse.class),
-                            examples = @ExampleObject(value = SERVICE_UNAVAILABLE_EXAMPLE))),
-            @ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-                    content = @Content(mediaType = "application/problem+json",
-                            schema = @Schema(implementation = ApiErrorResponse.class),
-                            examples = @ExampleObject(value = INTERNAL_ERROR_EXAMPLE)))
     })
     public List<OrganizationalUnitNode> getUnits(
             @Parameter(description = "Response shape: tree (nested children) or flat (with parentId).",
@@ -209,14 +176,7 @@ public class OrganizationalUnitController {
                     content = @Content(mediaType = "application/problem+json",
                             schema = @Schema(implementation = ApiErrorResponse.class),
                             examples = @ExampleObject(value = NOT_FOUND_EXAMPLE))),
-            @ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-                    content = @Content(mediaType = "application/problem+json",
-                            schema = @Schema(implementation = ApiErrorResponse.class),
-                            examples = @ExampleObject(value = SERVICE_UNAVAILABLE_EXAMPLE))),
-            @ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-                    content = @Content(mediaType = "application/problem+json",
-                            schema = @Schema(implementation = ApiErrorResponse.class),
-                            examples = @ExampleObject(value = INTERNAL_ERROR_EXAMPLE)))
+
     })
     public OrganizationalUnitDetail getUnit(
             @Parameter(description = "Organizational unit id", example = "3") @PathVariable Long id) {
@@ -243,14 +203,7 @@ public class OrganizationalUnitController {
                     content = @Content(mediaType = "application/problem+json",
                             schema = @Schema(implementation = ApiErrorResponse.class),
                             examples = @ExampleObject(value = CONFLICT_EXAMPLE))),
-            @ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-                    content = @Content(mediaType = "application/problem+json",
-                            schema = @Schema(implementation = ApiErrorResponse.class),
-                            examples = @ExampleObject(value = SERVICE_UNAVAILABLE_EXAMPLE))),
-            @ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-                    content = @Content(mediaType = "application/problem+json",
-                            schema = @Schema(implementation = ApiErrorResponse.class),
-                            examples = @ExampleObject(value = INTERNAL_ERROR_EXAMPLE)))
+
     })
     public ResponseEntity<OrganizationalUnitDetail> createUnit(
             @Valid @RequestBody CreateOrganizationalUnitRequest request) {
@@ -284,14 +237,7 @@ public class OrganizationalUnitController {
                     content = @Content(mediaType = "application/problem+json",
                             schema = @Schema(implementation = ApiErrorResponse.class),
                             examples = @ExampleObject(value = CONFLICT_EXAMPLE))),
-            @ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-                    content = @Content(mediaType = "application/problem+json",
-                            schema = @Schema(implementation = ApiErrorResponse.class),
-                            examples = @ExampleObject(value = SERVICE_UNAVAILABLE_EXAMPLE))),
-            @ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-                    content = @Content(mediaType = "application/problem+json",
-                            schema = @Schema(implementation = ApiErrorResponse.class),
-                            examples = @ExampleObject(value = INTERNAL_ERROR_EXAMPLE)))
+
     })
     public OrganizationalUnitDetail updateUnit(
             @Parameter(description = "Organizational unit id", example = "3") @PathVariable Long id,
@@ -320,14 +266,7 @@ public class OrganizationalUnitController {
                     content = @Content(mediaType = "application/problem+json",
                             schema = @Schema(implementation = ApiErrorResponse.class),
                             examples = @ExampleObject(value = CONFLICT_EXAMPLE))),
-            @ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-                    content = @Content(mediaType = "application/problem+json",
-                            schema = @Schema(implementation = ApiErrorResponse.class),
-                            examples = @ExampleObject(value = SERVICE_UNAVAILABLE_EXAMPLE))),
-            @ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-                    content = @Content(mediaType = "application/problem+json",
-                            schema = @Schema(implementation = ApiErrorResponse.class),
-                            examples = @ExampleObject(value = INTERNAL_ERROR_EXAMPLE)))
+
     })
     public OrganizationalUnitDetail deactivateUnit(
             @Parameter(description = "Organizational unit id", example = "3") @PathVariable Long id) {
@@ -355,14 +294,7 @@ public class OrganizationalUnitController {
                     content = @Content(mediaType = "application/problem+json",
                             schema = @Schema(implementation = ApiErrorResponse.class),
                             examples = @ExampleObject(value = CONFLICT_EXAMPLE))),
-            @ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-                    content = @Content(mediaType = "application/problem+json",
-                            schema = @Schema(implementation = ApiErrorResponse.class),
-                            examples = @ExampleObject(value = SERVICE_UNAVAILABLE_EXAMPLE))),
-            @ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-                    content = @Content(mediaType = "application/problem+json",
-                            schema = @Schema(implementation = ApiErrorResponse.class),
-                            examples = @ExampleObject(value = INTERNAL_ERROR_EXAMPLE)))
+
     })
     public OrganizationalUnitDetail activateUnit(
             @Parameter(description = "Organizational unit id", example = "3") @PathVariable Long id) {

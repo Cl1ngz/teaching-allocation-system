@@ -119,36 +119,7 @@ public class TeacherController {
 									  "errorId": "c9bf9e57-1685-4c89-bafb-ff5af830be8a"
 									}
 									"""))),
-			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class),
-							examples = @ExampleObject(value = """
-									{
-									  "type": "about:blank",
-									  "title": "Service Unavailable",
-									  "status": 503,
-									  "detail": "The service is temporarily unavailable. Try again later.",
-									  "instance": "/api/v1/teachers",
-									  "code": "SERVICE_UNAVAILABLE",
-									  "timestamp": "2026-11-25T16:30:25Z",
-									  "errorId": "f47ac10b-58cc-4372-a567-0e02b2c3d479"
-									}
-									"""))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class),
-							examples = @ExampleObject(value = """
-									{
-									  "type": "about:blank",
-									  "title": "Internal Server Error",
-									  "status": 500,
-									  "detail": "An unexpected error occurred.",
-									  "instance": "/api/v1/teachers",
-									  "code": "INTERNAL_ERROR",
-									  "timestamp": "2026-11-25T16:30:30Z",
-									  "errorId": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d"
-									}
-									""")))
+
 	})
 	public ResponseEntity<PageResponse<TeacherListItem>> listTeachers(
 			@Parameter(description = "Filter by the active flag.")
@@ -181,12 +152,7 @@ public class TeacherController {
 			@ApiResponse(responseCode = "404", description = "No teacher with this id (NOT_FOUND)",
 					content = @Content(mediaType = "application/problem+json",
 							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class)))
+
 	})
 	public TeacherDetail getTeacher(@PathVariable @Parameter(description = "Teacher id.") long id) {
 		return teacherService.getTeacher(id);
@@ -208,12 +174,7 @@ public class TeacherController {
 					description = "Teacher with this email (case-insensitive) or USOS id already exists (CONFLICT).",
 					content = @Content(mediaType = "application/problem+json",
 							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class)))
+
 	})
 	public ResponseEntity<TeacherDetail> createTeacher(@Valid @RequestBody CreateTeacherRequest request) {
 		TeacherDetail created = teacherService.createTeacher(request);
@@ -241,12 +202,7 @@ public class TeacherController {
 					description = "Teacher with this email (case-insensitive) or USOS id already exists (CONFLICT).",
 					content = @Content(mediaType = "application/problem+json",
 							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class)))
+
 	})
 	public TeacherDetail updateTeacher(
 			@PathVariable @Parameter(description = "Teacher id.") long id,
@@ -269,12 +225,7 @@ public class TeacherController {
 			@ApiResponse(responseCode = "409", description = "Teacher is already inactive (CONFLICT)",
 					content = @Content(mediaType = "application/problem+json",
 							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class)))
+
 	})
 	public TeacherDetail deactivateTeacher(@PathVariable @Parameter(description = "Teacher id.") long id) {
 		return teacherService.setActive(id, false);
@@ -295,12 +246,7 @@ public class TeacherController {
 			@ApiResponse(responseCode = "409", description = "Teacher is already active (CONFLICT)",
 					content = @Content(mediaType = "application/problem+json",
 							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class)))
+
 	})
 	public TeacherDetail activateTeacher(@PathVariable @Parameter(description = "Teacher id.") long id) {
 		return teacherService.setActive(id, true);

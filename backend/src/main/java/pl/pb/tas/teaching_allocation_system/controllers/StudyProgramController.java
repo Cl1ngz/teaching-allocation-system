@@ -58,12 +58,7 @@ public class StudyProgramController {
 					description = "Invalid pagination/sorting/filter parameter or malformed request (VALIDATION_ERROR, MALFORMED_REQUEST)",
 					content = @Content(mediaType = "application/problem+json",
 							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class)))
+
 	})
 	public ResponseEntity<PageResponse<StudyProgramListItem>> listStudyPrograms(
 			@Parameter(description = "Only study programs of this unit.")
@@ -136,12 +131,7 @@ public class StudyProgramController {
 							  "errorId": "c9bf9e57-168c-4c89-bafb-ff5af830be8a"
 							}
 							"""))),
-			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class)))
+
 	})
 	public ResponseEntity<StudyProgramDetail> createStudyProgram(
 			@Valid @RequestBody CreateStudyProgramRequest request) {
@@ -181,12 +171,7 @@ public class StudyProgramController {
 							  "errorId": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d"
 							}
 							"""))),
-			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class)))
+
 	})
 	public StudyProgramDetail updateStudyProgram(
 			@PathVariable @Parameter(description = "Study program id.") long id,
@@ -209,12 +194,7 @@ public class StudyProgramController {
 			@ApiResponse(responseCode = "409", description = "Study program is already inactive (CONFLICT)",
 					content = @Content(mediaType = "application/problem+json",
 							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class)))
+
 	})
 	public StudyProgramDetail deactivateStudyProgram(
 			@PathVariable @Parameter(description = "Study program id.") long id) {
@@ -236,12 +216,7 @@ public class StudyProgramController {
 			@ApiResponse(responseCode = "409", description = "Study program is already active (CONFLICT)",
 					content = @Content(mediaType = "application/problem+json",
 							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class)))
+
 	})
 	public StudyProgramDetail activateStudyProgram(
 			@PathVariable @Parameter(description = "Study program id.") long id) {
@@ -263,12 +238,7 @@ public class StudyProgramController {
 			@ApiResponse(responseCode = "404", description = "No study program with this id (NOT_FOUND)",
 					content = @Content(mediaType = "application/problem+json",
 							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class)))
+
 	})
 	public StudyProgramCoursesResponse getProgramCourses(
 			@PathVariable @Parameter(description = "Study program id.") long id) {
@@ -311,12 +281,7 @@ public class StudyProgramController {
 							  "errorId": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d"
 							}
 							"""))),
-			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class)))
+
 	})
 	public StudyProgramCoursesResponse replaceProgramCourses(
 			@PathVariable @Parameter(description = "Study program id.") long id,
