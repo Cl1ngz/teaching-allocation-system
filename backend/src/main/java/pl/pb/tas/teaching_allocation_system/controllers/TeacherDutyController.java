@@ -57,12 +57,7 @@ public class TeacherDutyController {
 			@ApiResponse(responseCode = "404", description = "Teacher or academic year does not exist (NOT_FOUND)",
 					content = @Content(mediaType = "application/problem+json",
 							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class)))
+
 	})
 	public List<TeacherDutyResponse> listTeacherDuties(
 			@PathVariable @Parameter(description = "Teacher id.") long teacherId,
@@ -85,12 +80,7 @@ public class TeacherDutyController {
 			@ApiResponse(responseCode = "404", description = "Teacher does not exist (NOT_FOUND)",
 					content = @Content(mediaType = "application/problem+json",
 							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class)))
+
 	})
 	public ResponseEntity<TeacherDutyResponse> createDuty(
 			@PathVariable @Parameter(description = "Teacher id.") long teacherId,
@@ -118,12 +108,7 @@ public class TeacherDutyController {
 			@ApiResponse(responseCode = "404", description = "Teacher duty does not exist (NOT_FOUND)",
 					content = @Content(mediaType = "application/problem+json",
 							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class)))
+
 	})
 	public TeacherDutyResponse getDuty(@PathVariable @Parameter(description = "Teacher duty id.") long id) {
 		return teacherDutyService.getDuty(id);
@@ -144,12 +129,7 @@ public class TeacherDutyController {
 			@ApiResponse(responseCode = "404", description = "Teacher duty does not exist (NOT_FOUND)",
 					content = @Content(mediaType = "application/problem+json",
 							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class)))
+
 	})
 	public TeacherDutyResponse updateDuty(
 			@PathVariable @Parameter(description = "Teacher duty id.") long id,
@@ -169,12 +149,7 @@ public class TeacherDutyController {
 			@ApiResponse(responseCode = "404", description = "Teacher duty does not exist (NOT_FOUND)",
 					content = @Content(mediaType = "application/problem+json",
 							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class)))
+
 	})
 	public ResponseEntity<Void> deleteDuty(@PathVariable @Parameter(description = "Teacher duty id.") long id) {
 		teacherDutyService.deleteDuty(id);

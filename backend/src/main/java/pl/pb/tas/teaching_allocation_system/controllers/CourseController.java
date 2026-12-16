@@ -56,12 +56,6 @@ public class CourseController {
 					description = "Invalid pagination/sorting/filter parameter or malformed request (VALIDATION_ERROR, MALFORMED_REQUEST)",
 					content = @Content(mediaType = "application/problem+json",
 							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class)))
 	})
 	public ResponseEntity<PageResponse<CourseListItem>> listCourses(
 			@Parameter(description = "Only courses of this unit.")
@@ -136,12 +130,7 @@ public class CourseController {
 									  "errorId": "c9bf9e57-168c-4c89-bafb-ff5af830be8a"
 									}
 									"""))),
-			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class)))
+
 	})
 	public ResponseEntity<CourseDetail> createCourse(@Valid @RequestBody CreateCourseRequest request) {
 		CourseDetail created = courseService.createCourse(request);
@@ -183,12 +172,7 @@ public class CourseController {
 									  "errorId": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d"
 									}
 									"""))),
-			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class)))
+
 	})
 	public CourseDetail updateCourse(
 			@PathVariable @Parameter(description = "Course id.") long id,
@@ -211,12 +195,7 @@ public class CourseController {
 			@ApiResponse(responseCode = "409", description = "Course is already inactive (CONFLICT)",
 					content = @Content(mediaType = "application/problem+json",
 							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class)))
+
 	})
 	public CourseDetail deactivateCourse(@PathVariable @Parameter(description = "Course id.") long id) {
 		return courseService.setActive(id, false);
@@ -237,12 +216,7 @@ public class CourseController {
 			@ApiResponse(responseCode = "409", description = "Course is already active (CONFLICT)",
 					content = @Content(mediaType = "application/problem+json",
 							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class)))
+
 	})
 	public CourseDetail activateCourse(@PathVariable @Parameter(description = "Course id.") long id) {
 		return courseService.setActive(id, true);

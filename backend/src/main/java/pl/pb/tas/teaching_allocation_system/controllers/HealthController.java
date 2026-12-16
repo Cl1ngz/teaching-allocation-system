@@ -54,27 +54,7 @@ public class HealthController {
                                       "errorId": "550e8400-e29b-41d4-a716-446655440000"
                                     }
                                     """))),
-            @ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-                    content = @Content(mediaType = "application/problem+json",
-                            schema = @Schema(implementation = ApiErrorResponse.class),
-                            examples = @ExampleObject(value = """
-                                    {
-                                      "type": "about:blank",
-                                      "title": "Internal Server Error",
-                                      "status": 500,
-                                      "detail": "An unexpected error occurred.",
-                                      "instance": "/api/v1/health",
-                                      "code": "INTERNAL_ERROR",
-                                      "timestamp": "2026-11-25T16:30:00Z",
-                                      "errorId": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d"
-                                    }
-                                    """))),
-            @ApiResponse(responseCode = "503", description = "Application or a required dependency (such as the database) is unavailable",
-                    content = @Content(mediaType = "application/json",
-                            schema = @Schema(implementation = HealthResponse.class),
-                            examples = @ExampleObject(value = """
-                                    { "status": "DOWN", "timestamp": "2026-11-25T16:30:00Z" }
-                                    """)))
+
     })
     public ResponseEntity<HealthResponse> health() {
         HealthResponse response = healthCheckService.getHealth();
