@@ -19,7 +19,7 @@ import pl.pb.tas.teaching_allocation_system.IntegrationTestBase;
 		"spring.jpa.properties.hibernate.generate_statistics=true",
 		"spring.flyway.locations=classpath:db/migration"
 })
-@Testcontainers(disabledWithoutDocker = true)
+@Testcontainers
 public abstract class RepositoryTestBase {
 
 	@ServiceConnection

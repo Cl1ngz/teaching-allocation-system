@@ -47,8 +47,7 @@ import static pl.pb.tas.teaching_allocation_system.TestHelper.flushAndClear;
 /**
  * Assignments against real PostgreSQL: the group lock query, the partial unique index
  * ux_teaching_assignments_active, the teacher-in-semester query and the acceptance
- * criteria of SF-43. Uses its own academic year 2039/2040, so the dev sample data
- * does not change the results. Requires Docker; without it the class is skipped.
+ * criteria of SF-43. Requires Docker. Each test is rolled back.
  */
 class TeachingAssignmentServiceIntegrationTest extends IntegrationTestBase {
 

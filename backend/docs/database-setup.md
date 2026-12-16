@@ -176,7 +176,7 @@ Gdy baza przestanie odpowiadać po starcie aplikacji, endpoint zwróci HTTP `503
 
 `.\mvnw.cmd test` (w bashu `./mvnw test`) nie wymaga uruchomionego PostgreSQL: testy jednostkowe i testy kontrolerów (`@WebMvcTest`) nie używają bazy.
 
-Testy repozytoriów (np. `TeacherRepositoryTest`) działają na prawdziwym PostgreSQL: Testcontainers uruchamia na czas testów pustą bazę w kontenerze, Flyway wykonuje na niej migracje, a Hibernate sprawdza zgodność encji ze schematem. Dotyczy to także testów serwisów z sufiksem `IntegrationTest`. Wymagają działającego Docker Desktop; bez Dockera są pomijane, a pozostałe testy działają dalej.
+Testy repozytoriów (np. `TeacherRepositoryTest`) działają na prawdziwym PostgreSQL: Testcontainers uruchamia na czas testów pustą bazę w kontenerze, Flyway wykonuje na niej migracje, a Hibernate sprawdza zgodność encji ze schematem. Dotyczy to także testów serwisów z sufiksem `IntegrationTest`. Wymagają działającego Docker Desktop (bez niego testy integracyjne kończą się błędem).
 
 ## 9. Rozwiązywanie problemów
 

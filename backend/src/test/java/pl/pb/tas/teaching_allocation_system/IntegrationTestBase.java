@@ -29,7 +29,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 		"spring.jpa.properties.hibernate.generate_statistics=true",
 		"spring.flyway.locations=classpath:db/migration"
 })
-@Testcontainers(disabledWithoutDocker = true)
+@Testcontainers
 @Transactional
 public abstract class IntegrationTestBase {
 

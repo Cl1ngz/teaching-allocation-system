@@ -13,9 +13,8 @@ import pl.pb.tas.teaching_allocation_system.models.PositionResponse;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Checks the dictionaries against the real data from migrations V2 and V9 on PostgreSQL.
- * Requires Docker; without it the class is skipped. If a later migration changes the
- * dictionaries, update the expected values here.
+ * Checks the dictionaries against the real data from migrations V2, V9 and V11 on PostgreSQL.
+ * Requires Docker. If a later migration changes the dictionaries, update the expected values here.
  */
 class DictionaryServiceIntegrationTest extends IntegrationTestBase {
 

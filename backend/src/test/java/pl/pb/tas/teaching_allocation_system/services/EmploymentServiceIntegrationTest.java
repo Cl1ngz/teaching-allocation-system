@@ -41,8 +41,8 @@ import static pl.pb.tas.teaching_allocation_system.TestHelper.flushAndClear;
 
 /**
  * Verifies employment creation, update, ending, PRIMARY overlap prevention
- * and teacher list reflection against real PostgreSQL. Requires Docker;
- * without it the class is skipped. Each test is rolled back.
+ * and teacher list reflection against real PostgreSQL. Requires Docker.
+ * Each test is rolled back.
  */
 class EmploymentServiceIntegrationTest extends IntegrationTestBase {
 

@@ -52,9 +52,7 @@ import static pl.pb.tas.teaching_allocation_system.TestHelper.statistics;
 /**
  * Pensum calculation against real PostgreSQL: rules from migration V10, the
  * findOverlapping query, the generated effective_hours column and the single
- * snapshot row per teacher and year. Uses its own academic year 2040/2041 and
- * relative assertions, so the dev sample data (when the dev profile is on) does
- * not change the result. Requires Docker; without it the class is skipped.
+ * snapshot row per teacher and year. Requires Docker. Each test is rolled back.
  */
 class PensumServiceIntegrationTest extends IntegrationTestBase {
 

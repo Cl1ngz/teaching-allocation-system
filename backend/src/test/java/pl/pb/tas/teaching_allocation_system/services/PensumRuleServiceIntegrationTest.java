@@ -29,7 +29,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Verifies V10 seed data, filtering, overlap detection and closing against real PostgreSQL.
- * Requires Docker; without it the class is skipped. Each test is rolled back.
+ * Requires Docker. Each test is rolled back.
  */
 class PensumRuleServiceIntegrationTest extends IntegrationTestBase {
 

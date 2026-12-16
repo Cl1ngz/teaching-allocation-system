@@ -42,8 +42,8 @@ import static pl.pb.tas.teaching_allocation_system.TestHelper.statistics;
 
 /**
  * Verifies organizational unit hierarchy rules, single-query tree loading,
- * cycle detection, deactivation guards and dev sample data against real PostgreSQL.
- * Requires Docker; without it the class is skipped. Each test is rolled back.
+ * cycle detection and deactivation guards against real PostgreSQL.
+ * Requires Docker. Each test is rolled back.
  */
 class OrganizationalUnitServiceIntegrationTest extends IntegrationTestBase {
 
