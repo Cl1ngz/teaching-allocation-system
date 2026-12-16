@@ -105,7 +105,6 @@ Once successfully started, the services are available at:
 
 - **Application (Frontend):** `http://localhost`
 - **API (via Nginx reverse proxy):** `http://localhost/api/...`
-- **Backend (direct, for diagnostics):** `http://localhost:8080`
 - **Database:** `localhost:5432`
 
 ### Stopping the environment
