@@ -61,7 +61,7 @@ Full setup guide: [backend/docs/database-setup.md](backend/docs/database-setup.m
 Check the database connection of a running backend with:
 
 ```bash
-curl http://localhost:8080/actuator/health
+curl http://localhost:8080/api/v1/health
 ```
 
 # Frontend
