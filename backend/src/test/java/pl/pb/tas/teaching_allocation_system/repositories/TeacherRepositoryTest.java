@@ -13,14 +13,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.transaction.annotation.Transactional;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
@@ -45,14 +39,7 @@ import static pl.pb.tas.teaching_allocation_system.TestHelper.statistics;
  * entities against them (ddl-auto=validate). Requires Docker; without it the
  * class is skipped. Each test runs in a transaction that is rolled back.
  */
-@SpringBootTest(properties = "spring.jpa.properties.hibernate.generate_statistics=true")
-@Testcontainers(disabledWithoutDocker = true)
-@Transactional
-class TeacherRepositoryTest {
-
-    @Container
-    @ServiceConnection
-    static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:15-alpine");
+class TeacherRepositoryTest extends RepositoryTestBase {
 
     private static final LocalDate TODAY = LocalDate.of(2026, 11, 20);
 
@@ -152,8 +139,13 @@ class TeacherRepositoryTest {
     @Test
     @DisplayName("An empty teachers table returns an empty page")
     void emptyTeacherTableReturnsEmptyPage() {
-        employmentRepository.deleteAll();
-        teacherRepository.deleteAll();
+        entityManager.createNativeQuery(
+                "DELETE FROM assignment_change_requests; DELETE FROM substitutions; "
+                        + "DELETE FROM teaching_assignments; DELETE FROM teacher_duties; "
+                        + "DELETE FROM teacher_pensums; DELETE FROM teacher_specializations; "
+                        + "DELETE FROM employments; DELETE FROM teachers;")
+                .executeUpdate();
+        flushAndClear(entityManager);
 
         Page<TeacherSummary> result = teacherRepository.findSummaries(TODAY, PageRequest.of(0, 20));
 
