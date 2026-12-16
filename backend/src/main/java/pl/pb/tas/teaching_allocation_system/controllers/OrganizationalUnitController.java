@@ -1,6 +1,6 @@
 package pl.pb.tas.teaching_allocation_system.controllers;
 
-import java.net.URI;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import java.util.List;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -256,7 +256,10 @@ public class OrganizationalUnitController {
             @Valid @RequestBody CreateOrganizationalUnitRequest request) {
         OrganizationalUnitDetail created = unitService.createUnit(request);
         return ResponseEntity
-                .created(URI.create("/api/v1/organizational-units/" + created.id()))
+                .created(ServletUriComponentsBuilder.fromCurrentRequest()
+                        .path("/{id}")
+                        .buildAndExpand(created.id())
+                        .toUri())
                 .body(created);
     }
 

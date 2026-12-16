@@ -42,12 +42,12 @@ To run the automated test suite:
 
 ### 1. Health Endpoint
 
-System health check endpoint.
+System health check endpoint that verifies the application and its dependencies (including the database connection).
 
 - **URL:** `/api/v1/health`
 - **Method:** `GET`
 - **Authentication:** None (Public)
-- **Response HTTP Code:** `200 OK`
+- **Response HTTP Code:** `200 OK` when healthy (`status: "UP"`), `503 Service Unavailable` when unhealthy (e.g. `status: "DOWN"` if the database is unreachable)
 - **Response Format:** `application/json`
 
 **Curl Example:**

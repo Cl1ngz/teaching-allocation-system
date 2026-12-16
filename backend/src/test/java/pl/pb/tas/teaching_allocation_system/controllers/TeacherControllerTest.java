@@ -172,7 +172,7 @@ class TeacherControllerTest {
 								}
 								"""))
 				.andExpect(status().isCreated())
-				.andExpect(header().string("Location", "/api/v1/teachers/12"))
+				.andExpect(header().string("Location", "http://localhost/api/v1/teachers/12"))
 				.andExpect(jsonPath("$.id").value(12))
 				.andExpect(jsonPath("$.email").value("jan.kowalski@pb.edu.pl"))
 				.andExpect(jsonPath("$.currentUnitId").value((Object) null));

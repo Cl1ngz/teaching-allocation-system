@@ -73,7 +73,7 @@ class SpecializationControllerTest {
 								}
 								"""))
 				.andExpect(status().isCreated())
-				.andExpect(header().string("Location", "/api/v1/specializations/1"))
+				.andExpect(header().string("Location", "http://localhost/api/v1/specializations/1"))
 				.andExpect(jsonPath("$.code").value("AI"));
 
 		mockMvc.perform(put("/api/v1/specializations/1")

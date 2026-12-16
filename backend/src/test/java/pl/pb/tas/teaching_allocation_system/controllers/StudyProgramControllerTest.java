@@ -146,7 +146,7 @@ class StudyProgramControllerTest {
 						.contentType(MediaType.APPLICATION_JSON)
 						.content(CREATE_BODY))
 				.andExpect(status().isCreated())
-				.andExpect(header().string("Location", "/api/v1/study-programs/7"))
+				.andExpect(header().string("Location", "http://localhost/api/v1/study-programs/7"))
 				.andExpect(jsonPath("$.id").value(7));
 	}
 
