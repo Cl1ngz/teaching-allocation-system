@@ -52,8 +52,8 @@ public class StudyProgramController {
 			description = "Paginated study program catalogue with optional unit, active and search filters.")
 	@ApiResponses({
 			@ApiResponse(responseCode = "200", description = "Paginated study program list",
-					content = @Content(mediaType = "application/json",
-							schema = @Schema(implementation = PageResponse.class))),
+					useReturnTypeSchema = true,
+					content = @Content(mediaType = "application/json")),
 			@ApiResponse(responseCode = "400",
 					description = "Invalid pagination/sorting/filter parameter or malformed request (VALIDATION_ERROR, MALFORMED_REQUEST)",
 					content = @Content(mediaType = "application/problem+json",
@@ -75,7 +75,7 @@ public class StudyProgramController {
 			@RequestParam(defaultValue = "0") @Min(0) int page,
 			@RequestParam(required = false) @Min(1) @Max(100) Integer size,
 			@Parameter(description = "Sort fields: id, code, name, level, usosId, active, unitName. "
-					+ "Format: field or field,asc|desc.", example = "name,asc")
+					+ "Format: field or field:asc|desc; several fields: repeat the parameter or separate them with commas.", example = "name:asc")
 			@RequestParam(required = false) String[] sort) {
 		return ResponseEntity.ok(studyProgramService.getStudyPrograms(unitId, active, q, page, size, sort));
 	}
@@ -98,7 +98,7 @@ public class StudyProgramController {
 									  "type": "about:blank",
 									  "title": "Not Found",
 									  "status": 404,
-									  "detail": "Study program 7 does not exist.",
+									  "detail": "Study program not found.",
 									  "instance": "/api/v1/study-programs/7",
 									  "code": "NOT_FOUND",
 									  "timestamp": "2026-12-02T10:00:00Z",
@@ -129,7 +129,7 @@ public class StudyProgramController {
 							  "type": "about:blank",
 							  "title": "Conflict",
 							  "status": 409,
-							  "detail": "Study program with code INF-B already exists.",
+							  "detail": "Study program with this code already exists.",
 							  "instance": "/api/v1/study-programs",
 							  "code": "CONFLICT",
 							  "timestamp": "2026-12-02T10:00:00Z",

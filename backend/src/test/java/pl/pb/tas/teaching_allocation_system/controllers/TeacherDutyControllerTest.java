@@ -49,7 +49,7 @@ class TeacherDutyControllerTest {
 		when(teacherDutyService.getTeacherDuties(7L, 1L)).thenReturn(List.of(duty));
 		when(teacherDutyService.getDuty(10L)).thenReturn(duty);
 		when(teacherDutyService.getDuty(99L))
-				.thenThrow(new ApplicationException(ErrorCode.NOT_FOUND, "Teacher duty 99 does not exist."));
+				.thenThrow(ApplicationException.notFound("teacher duty"));
 
 		mockMvc.perform(get("/api/v1/teachers/7/duties").param("academicYearId", "1"))
 				.andExpect(status().isOk())

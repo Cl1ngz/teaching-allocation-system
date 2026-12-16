@@ -40,30 +40,7 @@ To run the automated test suite:
 
 ## API Endpoints
 
-### 1. Hello Endpoint (System Verification)
-
-Basic diagnostic endpoint to verify backend operation and HTTP connectivity between the frontend and server.
-
-- **URL:** `/api/v1/hello`
-- **Method:** `GET`
-- **Authentication:** None (Public)
-- **Response HTTP Code:** `200 OK`
-- **Response Format:** `application/json`
-- **Response Body Example:**
-
-```json
-{
-  "message": "Teaching Allocation System API"
-}
-```
-
-**Curl Example:**
-
-```bash
-curl -i http://localhost:8080/api/v1/hello
-```
-
-### 2. Health Endpoint
+### 1. Health Endpoint
 
 System health check endpoint.
 
@@ -79,7 +56,7 @@ System health check endpoint.
 curl -i http://localhost:8080/api/v1/health
 ```
 
-### 3. Teacher List Endpoint
+### 2. Teacher List Endpoint
 
 Returns a paginated list of academic teachers with the active primary employment.
 
@@ -90,16 +67,16 @@ Returns a paginated list of academic teachers with the active primary employment
 - **Query Parameters:**
   - `page` — zero-based page number, default `0`
   - `size` — page size from `1` to `100`, default `20`
-  - `sort` — sort field and optional direction, for example `lastName,asc`
+  - `sort` — `field` or `field:direction` (`asc` or `desc`, default `asc`), for example `lastName:asc`; for several fields repeat the parameter or separate them with commas (`lastName:asc,firstName:asc`)
   - Supported fields: `id`, `firstName`, `lastName`, `email`, `active`, `degreeCode`, `unitName`, `positionName`
 
 **Curl Example:**
 
 ```bash
-curl -i "http://localhost:8080/api/v1/teachers?page=0&size=20&sort=lastName,asc&sort=firstName,asc"
+curl -i "http://localhost:8080/api/v1/teachers?page=0&size=20&sort=lastName:asc&sort=firstName:asc"
 ```
 
-### 4. Course Endpoints
+### 3. Course Endpoints
 
 Course catalogue: paginated list, details, create, full update and
 activation state changes. Errors are returned as problem+json with a stable
@@ -117,7 +94,7 @@ for duplicate code/USOS id and for stale versions.
   - `q` — case-insensitive search over `code`, `name` and `nameEn`
   - `page` — zero-based page number, default `0`
   - `size` — page size from `1` to `100`, default `20`
-  - `sort` — sort field and optional direction, for example `name,asc`
+  - `sort` — `field` or `field:direction` (`asc` or `desc`, default `asc`), for example `name:asc`; for several fields repeat the parameter or separate them with commas
   - Supported fields: `id`, `code`, `name`, `nameEn`, `ects`, `active`, `unitName`
 
 #### Course details
@@ -155,7 +132,7 @@ for duplicate code/USOS id and for stale versions.
 **Curl Example:**
 
 ```bash
-curl -i "http://localhost:8080/api/v1/courses?q=alg&active=true&sort=name,asc"
+curl -i "http://localhost:8080/api/v1/courses?q=alg&active=true&sort=name:asc"
 curl -i -X POST http://localhost:8080/api/v1/courses \
   -H "Content-Type: application/json" \
   -d '{"unitId":1,"code":"INF-101","name":"Algorytmy","ects":5.0,"classHours":[{"classTypeId":1,"hours":30.0}]}'

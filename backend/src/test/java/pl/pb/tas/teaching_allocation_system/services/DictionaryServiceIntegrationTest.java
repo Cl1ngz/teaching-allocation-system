@@ -11,6 +11,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import pl.pb.tas.teaching_allocation_system.models.AcademicDegreeResponse;
 import pl.pb.tas.teaching_allocation_system.models.ClassTypeResponse;
+import pl.pb.tas.teaching_allocation_system.models.DutyTypeResponse;
 import pl.pb.tas.teaching_allocation_system.models.PositionResponse;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -46,6 +47,15 @@ class DictionaryServiceIntegrationTest {
                 .extracting(PositionResponse::name)
                 .containsExactly("adiunkt", "asystent", "instruktor", "lektor",
                         "profesor", "profesor uczelni", "starszy wykładowca", "wykładowca");
+    }
+
+    @Test
+    @DisplayName("6 duty types sorted by id")
+    void dutyTypes() {
+        assertThat(service.getDutyTypes())
+                .extracting(DutyTypeResponse::code)
+                .containsExactly("DEAN", "VICE_DEAN", "HEAD_OF_DEPARTMENT", "HEAD_OF_DIVISION",
+                        "RESEARCH_PROJECT_LEADER", "OTHER_DUTY");
     }
 
     @Test

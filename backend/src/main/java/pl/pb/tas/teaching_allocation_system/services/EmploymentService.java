@@ -8,7 +8,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import pl.pb.tas.teaching_allocation_system.exceptions.ApplicationException;
-import pl.pb.tas.teaching_allocation_system.exceptions.ErrorCode;
 import pl.pb.tas.teaching_allocation_system.models.CreateEmploymentRequest;
 import pl.pb.tas.teaching_allocation_system.models.EndEmploymentRequest;
 import pl.pb.tas.teaching_allocation_system.models.TeacherEmploymentItem;
@@ -121,14 +120,12 @@ public class EmploymentService {
 
 	private Teacher requireTeacher(long id) {
 		return teacherRepository.findById(id)
-				.orElseThrow(() -> new ApplicationException(ErrorCode.NOT_FOUND,
-						"Teacher " + id + " does not exist."));
+				.orElseThrow(() -> ApplicationException.notFound("teacher"));
 	}
 
 	private Employment requireEmployment(long id) {
 		return employmentRepository.findWithDetailsById(id)
-				.orElseThrow(() -> new ApplicationException(ErrorCode.NOT_FOUND,
-						"Employment " + id + " does not exist."));
+				.orElseThrow(() -> ApplicationException.notFound("employment"));
 	}
 
 	private OrganizationalUnit requireActiveUnit(Long unitId) {
@@ -166,7 +163,7 @@ public class EmploymentService {
 			return;
 		}
 		if (employmentRepository.existsOverlapping(teacherId, EmploymentType.PRIMARY, validFrom, validTo, excludeId)) {
-			throw new ApplicationException(ErrorCode.CONFLICT,
+			throw ApplicationException.conflict(
 					"Teacher already has a PRIMARY employment in an overlapping period.");
 		}
 	}

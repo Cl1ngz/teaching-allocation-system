@@ -29,6 +29,7 @@ import pl.pb.tas.teaching_allocation_system.repositories.AcademicDegreeRepositor
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static pl.pb.tas.teaching_allocation_system.TestHelper.flushAndClear;
 
 /**
  * Verifies specialization CRUD, duplicate code 409, full replacement of teacher
@@ -77,14 +78,12 @@ class SpecializationServiceIntegrationTest {
 		specializationService.replaceTeacherSpecializations(teacher.id(), List.of(
 				new TeacherSpecializationRequest(ai.id(), (short) 3),
 				new TeacherSpecializationRequest(db.id(), (short) 2)));
-		entityManager.flush();
-		entityManager.clear();
+		flushAndClear(entityManager);
 
 		// Replace whole set with just DB at level 1
 		List<TeacherSpecializationItem> replaced = specializationService.replaceTeacherSpecializations(
 				teacher.id(), List.of(new TeacherSpecializationRequest(db.id(), (short) 1)));
-		entityManager.flush();
-		entityManager.clear();
+		flushAndClear(entityManager);
 
 		assertThat(replaced).hasSize(1);
 		assertThat(replaced.getFirst().code()).isEqualTo("SF48_DB");

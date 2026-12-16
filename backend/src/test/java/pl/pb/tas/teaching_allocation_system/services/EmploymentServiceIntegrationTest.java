@@ -49,6 +49,7 @@ import pl.pb.tas.teaching_allocation_system.repositories.TeacherRepository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static pl.pb.tas.teaching_allocation_system.TestHelper.flushAndClear;
 
 /**
  * Verifies employment creation, update, ending, PRIMARY overlap prevention
@@ -134,8 +135,7 @@ class EmploymentServiceIntegrationTest {
 				unit.getId(), adjunct.getId(), EmployeeGroup.TEACHING, EmploymentType.SECONDARY,
 				new BigDecimal("0.50"), LocalDate.of(2026, 11, 20), null));
 
-		entityManager.flush();
-		entityManager.clear();
+		flushAndClear(entityManager);
 
 		PageResponse<TeacherListItem> list = teacherService.getTeachers(null, null, "sf38.pos", 0, 20, null);
 		assertThat(list.content()).hasSize(1);

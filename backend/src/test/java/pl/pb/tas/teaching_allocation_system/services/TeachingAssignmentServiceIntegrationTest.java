@@ -7,7 +7,6 @@ import java.util.List;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 
-import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -20,8 +19,6 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
-import pl.pb.tas.teaching_allocation_system.exceptions.ApplicationException;
-import pl.pb.tas.teaching_allocation_system.exceptions.ErrorCode;
 import pl.pb.tas.teaching_allocation_system.models.AssignmentItem;
 import pl.pb.tas.teaching_allocation_system.models.CreateAssignmentRequest;
 import pl.pb.tas.teaching_allocation_system.models.UpdateAssignmentRequest;
@@ -49,6 +46,8 @@ import pl.pb.tas.teaching_allocation_system.repositories.TeacherRepository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static pl.pb.tas.teaching_allocation_system.TestHelper.assertConflict;
+import static pl.pb.tas.teaching_allocation_system.TestHelper.flushAndClear;
 
 /**
  * Assignments against real PostgreSQL: the group lock query, the partial unique index
@@ -109,7 +108,7 @@ class TeachingAssignmentServiceIntegrationTest {
 		bartosz = teacherRepository.save(new Teacher(doctor, "Bartosz", "Przydzial-Test", "bartosz.sf43@test.example"));
 		celina = teacherRepository.save(new Teacher(doctor, "Celina", "Przydzial-Test", "celina.sf43@test.example"));
 		masterOnly = teacherRepository.save(new Teacher(master, "Marek", "Przydzial-Test", "marek.sf43@test.example"));
-		flushAndClear();
+		flushAndClear(entityManager);
 	}
 
 	@Test
@@ -140,7 +139,7 @@ class TeachingAssignmentServiceIntegrationTest {
 	void reassignAfterCancel() {
 		AssignmentItem first = assign(lab, anna, "40");
 		service.cancelAssignment(first.id());
-		flushAndClear();
+		flushAndClear(entityManager);
 
 		AssignmentItem again = assign(lab, anna, "60");
 
@@ -155,7 +154,7 @@ class TeachingAssignmentServiceIntegrationTest {
 	void degreeTooLow() {
 		Course loaded = courseRepository.findById(course.getId()).orElseThrow();
 		loaded.setMinDegree(degreeRepository.findByCode("DR").orElseThrow());
-		flushAndClear();
+		flushAndClear(entityManager);
 
 		assertConflict(() -> assign(lab, masterOnly, "50"), "requires at least the degree 'doktor'");
 	}
@@ -164,7 +163,7 @@ class TeachingAssignmentServiceIntegrationTest {
 	@DisplayName("Inactive teacher gets 409")
 	void inactiveTeacher() {
 		teacherRepository.findById(celina.getId()).orElseThrow().setActive(false);
-		flushAndClear();
+		flushAndClear(entityManager);
 
 		assertConflict(() -> assign(lab, celina, "50"), "inactive");
 	}
@@ -174,13 +173,13 @@ class TeachingAssignmentServiceIntegrationTest {
 	void approveGroup() {
 		AssignmentItem first = assign(lab, anna, "50");
 		AssignmentItem second = assign(lab, bartosz, "30");
-		flushAndClear();
+		flushAndClear(entityManager);
 		assertConflict(() -> service.approveGroup(lab.getId()), "sum to 80%");
 
 		service.updateAssignment(second.id(), new UpdateAssignmentRequest(new BigDecimal("50"), second.version()));
-		flushAndClear();
+		flushAndClear(entityManager);
 		List<AssignmentItem> approved = service.approveGroup(lab.getId());
-		flushAndClear();
+		flushAndClear(entityManager);
 
 		assertThat(approved).extracting(AssignmentItem::status).containsOnly(AssignmentStatus.APPROVED);
 		assertConflict(() -> service.cancelAssignment(first.id()), "Only DRAFT");
@@ -193,9 +192,9 @@ class TeachingAssignmentServiceIntegrationTest {
 	@DisplayName("Edit with an old version gets 409")
 	void staleVersion() {
 		AssignmentItem created = assign(lab, anna, "50");
-		flushAndClear();
+		flushAndClear(entityManager);
 		service.updateAssignment(created.id(), new UpdateAssignmentRequest(new BigDecimal("40"), created.version()));
-		flushAndClear();
+		flushAndClear(entityManager);
 
 		assertConflict(() -> service.updateAssignment(created.id(),
 				new UpdateAssignmentRequest(new BigDecimal("30"), created.version())), "changed by someone else");
@@ -207,7 +206,7 @@ class TeachingAssignmentServiceIntegrationTest {
 		assign(lab, anna, "50");
 		AssignmentItem cancelled = assign(lecture, anna, "100");
 		service.cancelAssignment(cancelled.id());
-		flushAndClear();
+		flushAndClear(entityManager);
 
 		List<AssignmentItem> items = service.getTeacherAssignments(anna.getId(), semester.getId());
 
@@ -223,19 +222,7 @@ class TeachingAssignmentServiceIntegrationTest {
 	private AssignmentItem assign(ClassGroup group, Teacher teacher, String share) {
 		AssignmentItem item = service.createAssignment(group.getId(),
 				new CreateAssignmentRequest(teacher.getId(), new BigDecimal(share)));
-		flushAndClear();
+		flushAndClear(entityManager);
 		return item;
-	}
-
-	private static void assertConflict(ThrowingCallable call, String message) {
-		assertThatThrownBy(call)
-				.isInstanceOf(ApplicationException.class)
-				.hasMessageContaining(message)
-				.extracting("errorCode").isEqualTo(ErrorCode.CONFLICT);
-	}
-
-	private void flushAndClear() {
-		entityManager.flush();
-		entityManager.clear();
 	}
 }

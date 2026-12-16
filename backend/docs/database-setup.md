@@ -174,9 +174,9 @@ Gdy baza przestanie odpowiadać po starcie aplikacji, status zmieni się na `DOW
 
 ## 8. Testy automatyczne
 
-Test `contextLoads` korzysta z profilu `test`, w którym konfiguracja bazy i migracje Flyway są wyłączone, więc `.\mvnw.cmd test` (w bashu `./mvnw test`) nie wymaga uruchomionego PostgreSQL. Testy integracyjne z bazą są przedmiotem zadania SF-12.
+`.\mvnw.cmd test` (w bashu `./mvnw test`) nie wymaga uruchomionego PostgreSQL: testy jednostkowe i testy kontrolerów (`@WebMvcTest`) nie używają bazy.
 
-Testy repozytoriów (np. `TeacherRepositoryTest`) działają na prawdziwym PostgreSQL: Testcontainers uruchamia na czas testów pustą bazę w kontenerze, Flyway wykonuje na niej migracje, a Hibernate sprawdza zgodność encji ze schematem. Wymagają działającego Docker Desktop; bez Dockera są pomijane, a pozostałe testy działają dalej.
+Testy repozytoriów (np. `TeacherRepositoryTest`) działają na prawdziwym PostgreSQL: Testcontainers uruchamia na czas testów pustą bazę w kontenerze, Flyway wykonuje na niej migracje, a Hibernate sprawdza zgodność encji ze schematem. Dotyczy to także testów serwisów z sufiksem `IntegrationTest`. Wymagają działającego Docker Desktop; bez Dockera są pomijane, a pozostałe testy działają dalej.
 
 ## 9. Rozwiązywanie problemów
 

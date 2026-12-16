@@ -9,7 +9,6 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.PersistenceContext;
 
-import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -37,6 +36,8 @@ import pl.pb.tas.teaching_allocation_system.repositories.OrganizationalUnitRepos
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static pl.pb.tas.teaching_allocation_system.TestHelper.flushAndClear;
+import static pl.pb.tas.teaching_allocation_system.TestHelper.statistics;
 
 /**
  * Verifies organizational unit hierarchy rules, single-query tree loading,
@@ -85,10 +86,9 @@ class OrganizationalUnitServiceIntegrationTest {
     @Test
     @DisplayName("Dev data tree returns 2 faculties with nested departments and divisions in a single SQL query")
     void devDataTreeBuiltInSingleQuery() {
-        entityManager.flush();
-        entityManager.clear();
+        flushAndClear(entityManager);
 
-        Statistics statistics = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
+        Statistics statistics = statistics(entityManagerFactory);
         statistics.clear();
 
         List<OrganizationalUnitNode> tree = service.getUnits("tree", null, null);

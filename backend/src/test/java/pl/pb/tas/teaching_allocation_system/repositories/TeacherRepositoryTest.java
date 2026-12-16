@@ -9,8 +9,6 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import org.hibernate.Hibernate;
-import org.hibernate.SessionFactory;
-import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -38,6 +36,8 @@ import pl.pb.tas.teaching_allocation_system.models.enums.EmploymentType;
 import pl.pb.tas.teaching_allocation_system.models.enums.UnitType;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static pl.pb.tas.teaching_allocation_system.TestHelper.flushAndClear;
+import static pl.pb.tas.teaching_allocation_system.TestHelper.statistics;
 
 /**
  * Repository tests on a real PostgreSQL started by Testcontainers. The full
@@ -112,9 +112,8 @@ class TeacherRepositoryTest {
                 new BigDecimal("0.50"), LocalDate.of(2025, 10, 1), null));
 
         // Write to the database and forget the loaded objects, so the tests read from PostgreSQL.
-        entityManager.flush();
-        entityManager.clear();
-        statistics().clear();
+        flushAndClear(entityManager);
+        statistics(entityManagerFactory).clear();
     }
 
     @Test
@@ -168,7 +167,7 @@ class TeacherRepositoryTest {
     void summariesUseSingleQuery() {
         teacherRepository.findAllSummaries(TODAY);
 
-        assertThat(statistics().getPrepareStatementCount()).isEqualTo(1);
+        assertThat(statistics(entityManagerFactory).getPrepareStatementCount()).isEqualTo(1);
     }
 
     @Test
@@ -180,7 +179,7 @@ class TeacherRepositoryTest {
         assertThat(teachers).extracting(Teacher::getId)
                 .contains(withPrimary.getId(), withSecondaryOnly.getId(), withoutEmployment.getId());
         assertThat(teachers).allMatch(teacher -> Hibernate.isInitialized(teacher.getAcademicDegree()));
-        assertThat(statistics().getPrepareStatementCount()).isEqualTo(1);
+        assertThat(statistics(entityManagerFactory).getPrepareStatementCount()).isEqualTo(1);
     }
 
     @Test
@@ -194,7 +193,7 @@ class TeacherRepositoryTest {
         assertThat(history.getFirst().getPosition().getCode()).isEqualTo("ADIUNKT");
         assertThat(history.getFirst().isActiveOn(TODAY)).isTrue();
         assertThat(history.getLast().isActiveOn(TODAY)).isFalse();
-        assertThat(statistics().getPrepareStatementCount()).isEqualTo(1);
+        assertThat(statistics(entityManagerFactory).getPrepareStatementCount()).isEqualTo(1);
     }
 
     @Test
@@ -226,9 +225,5 @@ class TeacherRepositoryTest {
         return summaries.stream()
                 .filter(summary -> ownIds.contains(summary.id()))
                 .collect(Collectors.toMap(TeacherSummary::id, Function.identity()));
-    }
-
-    private Statistics statistics() {
-        return entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
     }
 }

@@ -51,8 +51,8 @@ public class TeacherController {
 			description = "Returns a paginated list with the active primary employment and optional active, unitId and q filters.")
 	@ApiResponses({
 			@ApiResponse(responseCode = "200", description = "Paginated teacher list",
-					content = @Content(mediaType = "application/json",
-							schema = @Schema(implementation = PageResponse.class))),
+					useReturnTypeSchema = true,
+					content = @Content(mediaType = "application/json")),
 			@ApiResponse(responseCode = "400", description = "Invalid pagination/sorting/filter parameter or malformed request (VALIDATION_ERROR, MALFORMED_REQUEST)",
 					content = @Content(mediaType = "application/problem+json",
 							schema = @Schema(implementation = ApiErrorResponse.class),
@@ -160,8 +160,9 @@ public class TeacherController {
 			@RequestParam(defaultValue = "0") @Min(0) int page,
 			@RequestParam(required = false) @Min(1) @Max(100) Integer size,
 			@Parameter(
-					description = "Sort fields: id, firstName, lastName, email, active, degreeCode, unitName, positionName. Format: field or field,asc|desc.",
-					example = "lastName,asc")
+					description = "Sort fields: id, firstName, lastName, email, active, degreeCode, unitName, positionName. "
+							+ "Format: field or field:asc|desc; several fields: repeat the parameter or separate them with commas.",
+					example = "lastName:asc")
 			@RequestParam(required = false) String[] sort) {
 		return ResponseEntity.ok(teacherService.getTeachers(active, unitId, q, page, size, sort));
 	}

@@ -35,6 +35,7 @@ import pl.pb.tas.teaching_allocation_system.repositories.TeacherDutyRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.TeacherPensumRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.TeacherRepository;
 import pl.pb.tas.teaching_allocation_system.services.PensumCalculator.EmploymentRule;
+import pl.pb.tas.teaching_allocation_system.services.helpers.DatePeriods;
 
 /**
  * Yearly pensum of teachers (SF-40): calculation from employments, pensum rules and duty
@@ -119,9 +120,8 @@ public class PensumService {
 		Teacher teacher = requireTeacher(teacherId);
 		AcademicYear year = requireYear(academicYearId);
 		PensumCalculator.Result result = calculate(teacherId, year)
-				.orElseThrow(() -> new ApplicationException(ErrorCode.CONFLICT,
-						"Teacher " + teacherId + " has no employment in academic year " + year.getLabel()
-								+ "; the pensum was not calculated."));
+				.orElseThrow(() -> ApplicationException.conflict(
+						"The teacher has no employment in this academic year; the pensum was not calculated."));
 		TeacherPensum snapshot = saveSnapshot(teacher, year, result);
 		return toResponse(snapshot, year, result, false);
 	}
@@ -146,8 +146,7 @@ public class PensumService {
 		AcademicYear year = requireYear(academicYearId);
 		TeacherPensum snapshot = teacherPensumRepository.findByTeacherIdAndAcademicYearId(teacherId, academicYearId)
 				.orElseThrow(() -> new ApplicationException(ErrorCode.NOT_FOUND,
-						"The pensum of teacher " + teacherId + " has not been calculated for academic year "
-								+ year.getLabel() + "."));
+						"The pensum has not been calculated for this teacher and academic year."));
 
 		Optional<PensumCalculator.Result> current = calculate(teacherId, year);
 		PensumCalculator.Result breakdown = current.orElseGet(() -> new PensumCalculator.Result(
@@ -212,8 +211,7 @@ public class PensumService {
 			Key key = new Key(employment.getPosition().getId(), employment.getEmployeeGroup(),
 					employment.getEmploymentType());
 			return rules.getOrDefault(key, List.of()).stream()
-					.filter(rule -> !rule.getValidFrom().isAfter(date)
-							&& (rule.getValidTo() == null || !rule.getValidTo().isBefore(date)))
+					.filter(rule -> DatePeriods.contains(rule.getValidFrom(), rule.getValidTo(), date))
 					.findFirst()
 					.orElse(null);
 		}
@@ -256,13 +254,11 @@ public class PensumService {
 
 	private Teacher requireTeacher(long id) {
 		return teacherRepository.findById(id)
-				.orElseThrow(() -> new ApplicationException(ErrorCode.NOT_FOUND,
-						"Teacher " + id + " does not exist."));
+				.orElseThrow(() -> ApplicationException.notFound("teacher"));
 	}
 
 	private AcademicYear requireYear(long id) {
 		return academicYearRepository.findById(id)
-				.orElseThrow(() -> new ApplicationException(ErrorCode.NOT_FOUND,
-						"Academic year " + id + " does not exist."));
+				.orElseThrow(() -> ApplicationException.notFound("academic year"));
 	}
 }

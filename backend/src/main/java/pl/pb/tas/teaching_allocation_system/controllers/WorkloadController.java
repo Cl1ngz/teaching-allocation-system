@@ -143,7 +143,7 @@ public class WorkloadController {
 			  "type": "about:blank",
 			  "title": "Not Found",
 			  "status": 404,
-			  "detail": "Teacher 99 does not exist.",
+			  "detail": "Teacher not found.",
 			  "instance": "/api/v1/teachers/99/workload",
 			  "code": "NOT_FOUND",
 			  "timestamp": "2026-12-07T18:00:10Z",
@@ -156,7 +156,7 @@ public class WorkloadController {
 			  "type": "about:blank",
 			  "title": "Not Found",
 			  "status": 404,
-			  "detail": "Academic year 99 does not exist.",
+			  "detail": "Academic year not found.",
 			  "instance": "/api/v1/academic-years/99/workloads",
 			  "code": "NOT_FOUND",
 			  "timestamp": "2026-12-07T18:00:10Z",
@@ -241,8 +241,8 @@ public class WorkloadController {
 					+ "Fixed order: last name, first name, id. One aggregating query, no query per teacher.")
 	@ApiResponses({
 			@ApiResponse(responseCode = "200", description = "One page of the workload list",
+					useReturnTypeSchema = true,
 					content = @Content(mediaType = "application/json",
-							schema = @Schema(implementation = PageResponse.class),
 							examples = @ExampleObject(value = WORKLOAD_LIST_EXAMPLE))),
 			@ApiResponse(responseCode = "400",
 					description = "Unknown status or variant, malformed parameter (MALFORMED_REQUEST), "

@@ -3,11 +3,9 @@ package pl.pb.tas.teaching_allocation_system.services;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
-import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import pl.pb.tas.teaching_allocation_system.exceptions.ApplicationException;
 import pl.pb.tas.teaching_allocation_system.exceptions.ErrorCode;
@@ -37,6 +35,9 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static pl.pb.tas.teaching_allocation_system.TestHelper.nextId;
+import static pl.pb.tas.teaching_allocation_system.TestHelper.setId;
+import static pl.pb.tas.teaching_allocation_system.TestHelper.setVersion;
 
 class ClassGroupServiceTest {
 
@@ -45,7 +46,6 @@ class ClassGroupServiceTest {
 	private final ClassTypeRepository classTypeRepository = mock(ClassTypeRepository.class);
 	private final CourseClassHoursRepository classHoursRepository = mock(CourseClassHoursRepository.class);
 	private final TeachingAssignmentRepository assignmentRepository = mock(TeachingAssignmentRepository.class);
-	private final AtomicInteger savedGroups = new AtomicInteger();
 
 	private final ClassGroupService service = new ClassGroupService(classGroupRepository, offeringRepository,
 			classTypeRepository, classHoursRepository, assignmentRepository);
@@ -64,8 +64,8 @@ class ClassGroupServiceTest {
 		when(classGroupRepository.findExistingGroupCodes(eq(3L), eq(3L), anyList())).thenReturn(List.of());
 		when(classGroupRepository.save(any())).thenAnswer(invocation -> {
 			ClassGroup group = invocation.getArgument(0);
-			ReflectionTestUtils.setField(group, "id", 11L);
-			ReflectionTestUtils.setField(group, "version", 0L);
+			setId(group, 11L);
+			setVersion(group, 0L);
 			return group;
 		});
 
@@ -91,8 +91,8 @@ class ClassGroupServiceTest {
 		when(classGroupRepository.findExistingGroupCodes(eq(3L), eq(3L), anyList())).thenReturn(List.of());
 		when(classGroupRepository.save(any())).thenAnswer(invocation -> {
 			ClassGroup group = invocation.getArgument(0);
-			ReflectionTestUtils.setField(group, "id", 11L);
-			ReflectionTestUtils.setField(group, "version", 0L);
+			setId(group, 11L);
+			setVersion(group, 0L);
 			return group;
 		});
 
@@ -167,8 +167,8 @@ class ClassGroupServiceTest {
 		when(classGroupRepository.findExistingGroupCodes(eq(3L), eq(3L), anyList())).thenReturn(List.of());
 		when(classGroupRepository.save(any())).thenAnswer(invocation -> {
 			ClassGroup group = invocation.getArgument(0);
-			ReflectionTestUtils.setField(group, "id", 11L + savedGroups.incrementAndGet());
-			ReflectionTestUtils.setField(group, "version", 0L);
+			setId(group, nextId());
+			setVersion(group, 0L);
 			return group;
 		});
 
@@ -251,7 +251,7 @@ class ClassGroupServiceTest {
 	@DisplayName("Updating requires the current version; a stale one is CONFLICT")
 	void updateRejectsStaleVersion() {
 		ClassGroup group = group(11L, 3L, classType(3L, "LAB"), "L1", HOURS_30);
-		ReflectionTestUtils.setField(group, "version", 2L);
+		setVersion(group, 2L);
 		when(classGroupRepository.findWithClassTypeById(11L)).thenReturn(Optional.of(group));
 
 		assertThatThrownBy(() -> service.updateGroup(11L, new UpdateClassGroupRequest(1L, HOURS_15, null)))
@@ -264,7 +264,7 @@ class ClassGroupServiceTest {
 	@DisplayName("Updating changes the hours and the student count")
 	void updateChangesHoursAndStudentCount() {
 		ClassGroup group = group(11L, 3L, classType(3L, "LAB"), "L1", HOURS_30);
-		ReflectionTestUtils.setField(group, "version", 2L);
+		setVersion(group, 2L);
 		when(classGroupRepository.findWithClassTypeById(11L)).thenReturn(Optional.of(group));
 		when(classGroupRepository.saveAndFlush(any())).thenAnswer(invocation -> invocation.getArgument(0));
 		when(assignmentRepository.sumSharesByOfferingIds(anyCollection(), any())).thenReturn(List.of());
@@ -311,28 +311,28 @@ class ClassGroupServiceTest {
 
 	private static Course course(long id) {
 		Course course = new Course(null, "INF-101", "Algorytmy i struktury danych", new BigDecimal("5.0"));
-		ReflectionTestUtils.setField(course, "id", id);
+		setId(course, id);
 		return course;
 	}
 
 	private static ClassType classType(long id, String code) {
 		ClassType classType = new ClassType(code, code.toLowerCase(), BigDecimal.ONE);
-		ReflectionTestUtils.setField(classType, "id", id);
+		setId(classType, id);
 		return classType;
 	}
 
 	private static CourseOffering offering(long id, long courseId, OfferingStatus status) {
 		CourseOffering offering = new CourseOffering(course(courseId), null);
 		offering.setStatus(status);
-		ReflectionTestUtils.setField(offering, "id", id);
+		setId(offering, id);
 		return offering;
 	}
 
 	private static ClassGroup group(long id, long offeringId, ClassType classType, String groupCode,
 			BigDecimal hours) {
 		ClassGroup group = new ClassGroup(offering(offeringId, 7L, OfferingStatus.OPEN), classType, groupCode, hours);
-		ReflectionTestUtils.setField(group, "id", id);
-		ReflectionTestUtils.setField(group, "version", 0L);
+		setId(group, id);
+		setVersion(group, 0L);
 		return group;
 	}
 

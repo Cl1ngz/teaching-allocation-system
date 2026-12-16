@@ -6,7 +6,6 @@ import java.util.List;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import pl.pb.tas.teaching_allocation_system.models.PensumEmploymentItem;
 import pl.pb.tas.teaching_allocation_system.models.entities.AcademicDegree;
@@ -23,6 +22,7 @@ import pl.pb.tas.teaching_allocation_system.services.PensumCalculator.Employment
 import pl.pb.tas.teaching_allocation_system.services.PensumCalculator.Result;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static pl.pb.tas.teaching_allocation_system.TestHelper.setId;
 
 /** Pensum arithmetic of SF-40 on the 365-day academic year 2026/2027. */
 class PensumCalculatorTest {
@@ -174,7 +174,7 @@ class PensumCalculatorTest {
 			LocalDate validFrom, LocalDate validTo) {
 		Employment employment = new Employment(TEACHER, UNIT, position, EmployeeGroup.RESEARCH_TEACHING, type,
 				new BigDecimal(fte), validFrom, validTo);
-		ReflectionTestUtils.setField(employment, "id", id);
+		setId(employment, id);
 		return employment;
 	}
 }
