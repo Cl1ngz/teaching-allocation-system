@@ -1,10 +1,7 @@
 package pl.pb.tas.teaching_allocation_system.services;
 
 import java.math.BigDecimal;
-import java.time.Clock;
-import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneOffset;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -12,17 +9,8 @@ import jakarta.persistence.PersistenceContext;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Primary;
-import org.springframework.test.context.ActiveProfiles;
-import org.springframework.transaction.annotation.Transactional;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
+import pl.pb.tas.teaching_allocation_system.IntegrationTestBase;
 import pl.pb.tas.teaching_allocation_system.exceptions.ApplicationException;
 import pl.pb.tas.teaching_allocation_system.exceptions.ErrorCode;
 import pl.pb.tas.teaching_allocation_system.models.CreateTeacherRequest;
@@ -53,25 +41,7 @@ import static pl.pb.tas.teaching_allocation_system.TestHelper.flushAndClear;
  * list filters against real PostgreSQL. Requires Docker; without it the class
  * is skipped. Each test is rolled back.
  */
-@SpringBootTest
-@ActiveProfiles("dev")
-@Testcontainers(disabledWithoutDocker = true)
-@Transactional
-class TeacherServiceIntegrationTest {
-
-	@Container
-	@ServiceConnection
-	static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:15-alpine");
-
-	@TestConfiguration
-	static class FixedClockConfig {
-
-		@Bean
-		@Primary
-		Clock fixedClock() {
-			return Clock.fixed(Instant.parse("2026-11-20T10:00:00Z"), ZoneOffset.UTC);
-		}
-	}
+class TeacherServiceIntegrationTest extends IntegrationTestBase {
 
 	@Autowired
 	private TeacherService teacherService;

@@ -1,8 +1,7 @@
 package pl.pb.tas.teaching_allocation_system.services;
 
-import java.time.Clock;
-import java.time.Instant;
-import java.time.ZoneOffset;
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 
 import jakarta.persistence.EntityManager;
@@ -10,29 +9,31 @@ import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.PersistenceContext;
 
 import org.hibernate.stat.Statistics;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Primary;
-import org.springframework.test.context.ActiveProfiles;
-import org.springframework.transaction.annotation.Transactional;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
+import pl.pb.tas.teaching_allocation_system.IntegrationTestBase;
 import pl.pb.tas.teaching_allocation_system.exceptions.ApplicationException;
 import pl.pb.tas.teaching_allocation_system.exceptions.ErrorCode;
 import pl.pb.tas.teaching_allocation_system.models.CreateOrganizationalUnitRequest;
 import pl.pb.tas.teaching_allocation_system.models.OrganizationalUnitDetail;
 import pl.pb.tas.teaching_allocation_system.models.OrganizationalUnitNode;
 import pl.pb.tas.teaching_allocation_system.models.UpdateOrganizationalUnitRequest;
+import pl.pb.tas.teaching_allocation_system.models.entities.AcademicDegree;
+import pl.pb.tas.teaching_allocation_system.models.entities.Employment;
 import pl.pb.tas.teaching_allocation_system.models.entities.OrganizationalUnit;
+import pl.pb.tas.teaching_allocation_system.models.entities.Position;
+import pl.pb.tas.teaching_allocation_system.models.entities.Teacher;
+import pl.pb.tas.teaching_allocation_system.models.enums.EmployeeGroup;
+import pl.pb.tas.teaching_allocation_system.models.enums.EmploymentType;
 import pl.pb.tas.teaching_allocation_system.models.enums.UnitType;
+import pl.pb.tas.teaching_allocation_system.repositories.AcademicDegreeRepository;
+import pl.pb.tas.teaching_allocation_system.repositories.EmploymentRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.OrganizationalUnitRepository;
+import pl.pb.tas.teaching_allocation_system.repositories.PositionRepository;
+import pl.pb.tas.teaching_allocation_system.repositories.TeacherRepository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -44,28 +45,7 @@ import static pl.pb.tas.teaching_allocation_system.TestHelper.statistics;
  * cycle detection, deactivation guards and dev sample data against real PostgreSQL.
  * Requires Docker; without it the class is skipped. Each test is rolled back.
  */
-@SpringBootTest(properties = {
-        "spring.jpa.properties.hibernate.generate_statistics=true",
-        "spring.flyway.locations=classpath:db/migration,classpath:db/dev-data"
-})
-@ActiveProfiles("dev")
-@Testcontainers(disabledWithoutDocker = true)
-@Transactional
-class OrganizationalUnitServiceIntegrationTest {
-
-    @Container
-    @ServiceConnection
-    static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:15-alpine");
-
-    @TestConfiguration
-    static class FixedClockConfig {
-
-        @Bean
-        @Primary
-        Clock fixedClock() {
-            return Clock.fixed(Instant.parse("2026-12-06T10:00:00Z"), ZoneOffset.UTC);
-        }
-    }
+class OrganizationalUnitServiceIntegrationTest extends IntegrationTestBase {
 
     @Autowired
     private OrganizationalUnitService service;
@@ -74,10 +54,61 @@ class OrganizationalUnitServiceIntegrationTest {
     private OrganizationalUnitRepository unitRepository;
 
     @Autowired
+    private AcademicDegreeRepository degreeRepository;
+
+    @Autowired
+    private PositionRepository positionRepository;
+
+    @Autowired
+    private TeacherRepository teacherRepository;
+
+    @Autowired
+    private EmploymentRepository employmentRepository;
+
+    @Autowired
     private EntityManagerFactory entityManagerFactory;
 
     @PersistenceContext
     private EntityManager entityManager;
+
+    @BeforeEach
+    void setUp() {
+        OrganizationalUnit wi = saveUnit(UnitType.FACULTY, "Wydział Informatyki", "WI", "DEV-W1", null);
+        OrganizationalUnit we = saveUnit(UnitType.FACULTY, "Wydział Elektryczny", "WE", "DEV-W2", null);
+        OrganizationalUnit k11 = saveUnit(UnitType.DEPARTMENT, "Katedra Oprogramowania", "KO", "DEV-K11", wi);
+        OrganizationalUnit k12 = saveUnit(UnitType.DEPARTMENT, "Katedra Systemów Informatycznych", "KSI", "DEV-K12", wi);
+        saveUnit(UnitType.DEPARTMENT, "Katedra Automatyki", "KA", "DEV-K21", we);
+        saveUnit(UnitType.DIVISION, "Zakład Inżynierii Oprogramowania", "ZIO", "DEV-Z111", k11);
+        saveUnit(UnitType.DIVISION, "Zakład Baz Danych", "ZBD", "DEV-Z112", k11);
+
+        AcademicDegree mgr = degreeRepository.findByCode("MGR").orElseThrow();
+        Position adiunkt = positionRepository.findByCode("ADIUNKT").orElseThrow();
+        Position asystent = positionRepository.findByCode("ASYSTENT").orElseThrow();
+
+        Teacher t1 = teacherRepository.save(new Teacher(mgr, "Tomasz", "Roboczy", "t.roboczy@tas.example"));
+        Teacher t2 = teacherRepository.save(new Teacher(mgr, "Piotr", "Testowy", "p.testowy@tas.example"));
+        Teacher t3 = teacherRepository.save(new Teacher(mgr, "Anna", "Nowak", "a.nowak@tas.example"));
+        Teacher t4 = teacherRepository.save(new Teacher(mgr, "Krzysztof", "Zastępczy", "k.zastepczy@tas.example"));
+
+        employmentRepository.save(new Employment(t1, k12, asystent, EmployeeGroup.RESEARCH_TEACHING,
+                EmploymentType.PRIMARY, new BigDecimal("1.00"), LocalDate.of(2023, 10, 1), null));
+        employmentRepository.save(new Employment(t2, k12, adiunkt, EmployeeGroup.TEACHING,
+                EmploymentType.PRIMARY, new BigDecimal("1.00"), LocalDate.of(2020, 10, 1), null));
+        employmentRepository.save(new Employment(t3, k12, asystent, EmployeeGroup.RESEARCH_TEACHING,
+                EmploymentType.PRIMARY, new BigDecimal("1.00"), LocalDate.of(2016, 10, 1), LocalDate.of(2020, 9, 30)));
+        employmentRepository.save(new Employment(t3, k12, adiunkt, EmployeeGroup.RESEARCH_TEACHING,
+                EmploymentType.PRIMARY, new BigDecimal("1.00"), LocalDate.of(2020, 10, 1), null));
+        employmentRepository.save(new Employment(t4, k12, asystent, EmployeeGroup.RESEARCH_TEACHING,
+                EmploymentType.PRIMARY, new BigDecimal("1.00"), LocalDate.of(2021, 10, 1), LocalDate.of(2025, 9, 30)));
+    }
+
+    private OrganizationalUnit saveUnit(UnitType type, String name, String shortName,
+            String usosId, OrganizationalUnit parent) {
+        OrganizationalUnit unit = new OrganizationalUnit(type, name, parent);
+        unit.setShortName(shortName);
+        unit.setUsosId(usosId);
+        return unitRepository.save(unit);
+    }
 
     private OrganizationalUnit unitByUsos(String usosId) {
         return unitRepository.findByUsosId(usosId).orElseThrow();

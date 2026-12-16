@@ -9,14 +9,9 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.transaction.annotation.Transactional;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
+import pl.pb.tas.teaching_allocation_system.IntegrationTestBase;
 import pl.pb.tas.teaching_allocation_system.exceptions.ApplicationException;
 import pl.pb.tas.teaching_allocation_system.exceptions.ErrorCode;
 import pl.pb.tas.teaching_allocation_system.models.ClosePensumRuleRequest;
@@ -36,14 +31,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * Verifies V10 seed data, filtering, overlap detection and closing against real PostgreSQL.
  * Requires Docker; without it the class is skipped. Each test is rolled back.
  */
-@SpringBootTest
-@Testcontainers(disabledWithoutDocker = true)
-@Transactional
-class PensumRuleServiceIntegrationTest {
-
-    @Container
-    @ServiceConnection
-    static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:15-alpine");
+class PensumRuleServiceIntegrationTest extends IntegrationTestBase {
 
     @Autowired
     private PensumRuleService service;

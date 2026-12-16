@@ -1,10 +1,8 @@
 package pl.pb.tas.teaching_allocation_system.services;
 
 import java.math.BigDecimal;
-import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneOffset;
 import java.util.List;
 
 import jakarta.persistence.EntityManager;
@@ -14,16 +12,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Primary;
-import org.springframework.transaction.annotation.Transactional;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
+import pl.pb.tas.teaching_allocation_system.IntegrationTestBase;
 import pl.pb.tas.teaching_allocation_system.models.PageResponse;
 import pl.pb.tas.teaching_allocation_system.models.TeacherWorkloadListItem;
 import pl.pb.tas.teaching_allocation_system.models.TeacherWorkloadResponse;
@@ -71,24 +61,7 @@ import static pl.pb.tas.teaching_allocation_system.TestHelper.flushAndClear;
  * unit; the list is always filtered by that unit, so the dev sample data does not change
  * the results. Requires Docker; without it the class is skipped.
  */
-@SpringBootTest
-@Testcontainers(disabledWithoutDocker = true)
-@Transactional
-class WorkloadServiceIntegrationTest {
-
-	@Container
-	@ServiceConnection
-	static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:15-alpine");
-
-	@TestConfiguration
-	static class FixedClockConfig {
-
-		@Bean
-		@Primary
-		Clock fixedClock() {
-			return Clock.fixed(Instant.parse("2038-11-02T10:00:00Z"), ZoneOffset.UTC);
-		}
-	}
+class WorkloadServiceIntegrationTest extends IntegrationTestBase {
 
 	@Autowired private WorkloadService workloadService;
 	@Autowired private AcademicDegreeRepository degreeRepository;
@@ -125,6 +98,7 @@ class WorkloadServiceIntegrationTest {
 	 */
 	@BeforeEach
 	void setUp() {
+		setNow(Instant.parse("2038-11-02T10:00:00Z"));
 		AcademicDegree doctor = degreeRepository.findByCode("DR").orElseThrow();
 		Position adjunct = positionRepository.findByCode("ADIUNKT").orElseThrow();
 		unit = unitRepository.save(new OrganizationalUnit(UnitType.FACULTY, "Wydzial SF-44", null));

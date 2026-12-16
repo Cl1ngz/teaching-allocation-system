@@ -8,13 +8,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.springframework.transaction.annotation.Transactional;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
+import pl.pb.tas.teaching_allocation_system.IntegrationTestBase;
 import pl.pb.tas.teaching_allocation_system.exceptions.ApplicationException;
 import pl.pb.tas.teaching_allocation_system.exceptions.ErrorCode;
 import pl.pb.tas.teaching_allocation_system.models.AcademicYearRequest;
@@ -56,14 +51,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * assignment endpoints belong to another feature. Requires Docker; without it
  * the class is skipped. Each test runs in a transaction that is rolled back.
  */
-@SpringBootTest
-@Testcontainers(disabledWithoutDocker = true)
-@Transactional
-class OfferingServiceIntegrationTest {
-
-    @Container
-    @ServiceConnection
-    static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:15-alpine");
+class OfferingServiceIntegrationTest extends IntegrationTestBase {
 
     @Autowired private AcademicYearService academicYearService;
     @Autowired private CourseService courseService;

@@ -1,10 +1,8 @@
 package pl.pb.tas.teaching_allocation_system.services;
 
 import java.math.BigDecimal;
-import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -17,16 +15,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Primary;
-import org.springframework.transaction.annotation.Transactional;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
+import pl.pb.tas.teaching_allocation_system.IntegrationTestBase;
 import pl.pb.tas.teaching_allocation_system.models.PensumRecalculationResult;
 import pl.pb.tas.teaching_allocation_system.models.PensumWarning;
 import pl.pb.tas.teaching_allocation_system.models.TeacherPensumResponse;
@@ -66,26 +56,9 @@ import static pl.pb.tas.teaching_allocation_system.TestHelper.statistics;
  * relative assertions, so the dev sample data (when the dev profile is on) does
  * not change the result. Requires Docker; without it the class is skipped.
  */
-@SpringBootTest(properties = "spring.jpa.properties.hibernate.generate_statistics=true")
-@Testcontainers(disabledWithoutDocker = true)
-@Transactional
-class PensumServiceIntegrationTest {
+class PensumServiceIntegrationTest extends IntegrationTestBase {
 
 	private static final Instant NOW = Instant.parse("2026-12-07T17:00:00Z");
-
-	@Container
-	@ServiceConnection
-	static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:15-alpine");
-
-	@TestConfiguration
-	static class FixedClockConfig {
-
-		@Bean
-		@Primary
-		Clock fixedClock() {
-			return Clock.fixed(NOW, ZoneOffset.UTC);
-		}
-	}
 
 	@Autowired private PensumService pensumService;
 	@Autowired private TeacherRepository teacherRepository;
@@ -113,6 +86,7 @@ class PensumServiceIntegrationTest {
 
 	@BeforeEach
 	void setUp() {
+		setNow(NOW);
 		AcademicDegree doctor = degreeRepository.findByCode("DR").orElseThrow();
 		assistant = positionRepository.findByCode("ASYSTENT").orElseThrow();
 		adjunct = positionRepository.findByCode("ADIUNKT").orElseThrow();

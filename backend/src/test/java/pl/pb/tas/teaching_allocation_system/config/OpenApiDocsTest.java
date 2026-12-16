@@ -5,15 +5,11 @@ import java.util.Arrays;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
+import pl.pb.tas.teaching_allocation_system.IntegrationTestBase;
 import pl.pb.tas.teaching_allocation_system.exceptions.FieldErrorCode;
 
 import static org.hamcrest.Matchers.containsInAnyOrder;
@@ -27,14 +23,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 // Runs against the real application context and a PostgreSQL container, like the
 // service integration tests, so no repository has to be mocked and a new
 // repository does not require changes here. Skipped when Docker is unavailable.
-@SpringBootTest
 @AutoConfigureMockMvc
-@Testcontainers(disabledWithoutDocker = true)
-class OpenApiDocsTest {
-
-    @Container
-    @ServiceConnection
-    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:15-alpine");
+class OpenApiDocsTest extends IntegrationTestBase {
 
     @Autowired
     private MockMvc mockMvc;
