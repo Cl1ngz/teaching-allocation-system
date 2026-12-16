@@ -11,14 +11,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.transaction.annotation.Transactional;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
+import pl.pb.tas.teaching_allocation_system.IntegrationTestBase;
 import pl.pb.tas.teaching_allocation_system.models.AssignmentItem;
 import pl.pb.tas.teaching_allocation_system.models.CreateAssignmentRequest;
 import pl.pb.tas.teaching_allocation_system.models.UpdateAssignmentRequest;
@@ -52,17 +47,9 @@ import static pl.pb.tas.teaching_allocation_system.TestHelper.flushAndClear;
 /**
  * Assignments against real PostgreSQL: the group lock query, the partial unique index
  * ux_teaching_assignments_active, the teacher-in-semester query and the acceptance
- * criteria of SF-43. Uses its own academic year 2039/2040, so the dev sample data
- * does not change the results. Requires Docker; without it the class is skipped.
+ * criteria of SF-43. Requires Docker. Each test is rolled back.
  */
-@SpringBootTest
-@Testcontainers(disabledWithoutDocker = true)
-@Transactional
-class TeachingAssignmentServiceIntegrationTest {
-
-	@Container
-	@ServiceConnection
-	static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:15-alpine");
+class TeachingAssignmentServiceIntegrationTest extends IntegrationTestBase {
 
 	@Autowired private TeachingAssignmentService service;
 	@Autowired private AcademicDegreeRepository degreeRepository;

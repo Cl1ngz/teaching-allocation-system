@@ -38,16 +38,23 @@ To run the automated test suite:
 ./mvnw test
 ```
 
+### Testing Conventions
+
+- **Controllers:** `@WebMvcTest` with mocked services (`@MockitoBean`) to test routing, request validation, serialization, and HTTP error mapping.
+- **Repositories:** `@DataJpaTest` extending `RepositoryTestBase` (uses the shared PostgreSQL Testcontainers instance and Flyway migrations, without loading the full application context).
+- **Pure business logic & services:** Plain unit tests with JUnit 5 and Mockito (no Spring context).
+- **Multi-layer / end-to-end persistence flows:** Integration tests extending `IntegrationTestBase` (`@SpringBootTest`, shared PostgreSQL container, and shared mutable `Clock` bean via `setNow(...)`). Do not declare per-class `PostgreSQLContainer` instances or override `@SpringBootTest(properties = ...)` so Spring's context cache is reused across test classes.
+
 ## API Endpoints
 
 ### 1. Health Endpoint
 
-System health check endpoint.
+System health check endpoint that verifies the application and its dependencies (including the database connection).
 
 - **URL:** `/api/v1/health`
 - **Method:** `GET`
 - **Authentication:** None (Public)
-- **Response HTTP Code:** `200 OK`
+- **Response HTTP Code:** `200 OK` when healthy (`status: "UP"`), `503 Service Unavailable` when unhealthy (e.g. `status: "DOWN"` if the database is unreachable)
 - **Response Format:** `application/json`
 
 **Curl Example:**

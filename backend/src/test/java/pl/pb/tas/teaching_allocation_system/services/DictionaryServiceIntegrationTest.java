@@ -3,12 +3,8 @@ package pl.pb.tas.teaching_allocation_system.services;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
+import pl.pb.tas.teaching_allocation_system.IntegrationTestBase;
 import pl.pb.tas.teaching_allocation_system.models.AcademicDegreeResponse;
 import pl.pb.tas.teaching_allocation_system.models.ClassTypeResponse;
 import pl.pb.tas.teaching_allocation_system.models.DutyTypeResponse;
@@ -17,17 +13,10 @@ import pl.pb.tas.teaching_allocation_system.models.PositionResponse;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Checks the dictionaries against the real data from migrations V2 and V9 on PostgreSQL.
- * Requires Docker; without it the class is skipped. If a later migration changes the
- * dictionaries, update the expected values here.
+ * Checks the dictionaries against the real data from migrations V2, V9 and V11 on PostgreSQL.
+ * Requires Docker. If a later migration changes the dictionaries, update the expected values here.
  */
-@SpringBootTest
-@Testcontainers(disabledWithoutDocker = true)
-class DictionaryServiceIntegrationTest {
-
-    @Container
-    @ServiceConnection
-    static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:15-alpine");
+class DictionaryServiceIntegrationTest extends IntegrationTestBase {
 
     @Autowired
     private DictionaryService service;

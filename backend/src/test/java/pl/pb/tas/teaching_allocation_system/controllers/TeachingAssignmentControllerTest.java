@@ -54,7 +54,7 @@ class TeachingAssignmentControllerTest {
 								{ "teacherId": 7, "sharePercent": 50.00 }
 								"""))
 				.andExpect(status().isCreated())
-				.andExpect(header().string("Location", "/api/v1/assignments/15"))
+				.andExpect(header().string("Location", "http://localhost/api/v1/assignments/15"))
 				.andExpect(jsonPath("$.assignedHours").value(15.00))
 				.andExpect(jsonPath("$.status").value("DRAFT"));
 	}
