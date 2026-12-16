@@ -38,8 +38,8 @@ import static pl.pb.tas.teaching_allocation_system.TestHelper.flushAndClear;
 
 /**
  * Verifies teacher CRUD, email normalization, uniqueness, deactivation and
- * list filters against real PostgreSQL. Requires Docker; without it the class
- * is skipped. Each test is rolled back.
+ * list filters against real PostgreSQL. Requires Docker.
+ * Each test is rolled back.
  */
 class TeacherServiceIntegrationTest extends IntegrationTestBase {
 

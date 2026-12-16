@@ -20,9 +20,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-// Runs against the real application context and a PostgreSQL container, like the
+// Runs against the real application context and the shared PostgreSQL container, like the
 // service integration tests, so no repository has to be mocked and a new
-// repository does not require changes here. Skipped when Docker is unavailable.
+// repository does not require changes here. Requires Docker.
 @AutoConfigureMockMvc
 class OpenApiDocsTest extends IntegrationTestBase {
 

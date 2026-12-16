@@ -57,9 +57,7 @@ import static pl.pb.tas.teaching_allocation_system.TestHelper.flushAndClear;
 
 /**
  * Workload against real PostgreSQL: the aggregating list query (WorkloadRepository) and
- * the per-teacher view must give the same numbers. Own academic year 2038/2039 and own
- * unit; the list is always filtered by that unit, so the dev sample data does not change
- * the results. Requires Docker; without it the class is skipped.
+ * the per-teacher view must give the same numbers. Requires Docker. Each test is rolled back.
  */
 class WorkloadServiceIntegrationTest extends IntegrationTestBase {
 

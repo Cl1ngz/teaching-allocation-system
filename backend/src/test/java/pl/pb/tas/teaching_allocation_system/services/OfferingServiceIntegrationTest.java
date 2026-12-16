@@ -48,8 +48,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * The offering and group rules against a real PostgreSQL: the aggregation
  * queries (assignment cover), the unique constraints and the all-or-nothing
  * generation. Assignments are inserted directly through the repository: the
- * assignment endpoints belong to another feature. Requires Docker; without it
- * the class is skipped. Each test runs in a transaction that is rolled back.
+ * assignment endpoints belong to another feature. Requires Docker. Each test
+ * runs in a transaction that is rolled back.
  */
 class OfferingServiceIntegrationTest extends IntegrationTestBase {
 

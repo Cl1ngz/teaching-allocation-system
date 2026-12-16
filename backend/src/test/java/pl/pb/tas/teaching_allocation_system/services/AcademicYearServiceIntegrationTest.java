@@ -21,7 +21,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * The calendar rules against a real PostgreSQL (overlap queries, unique constraints).
- * The clock is fixed at 2026-11-20. Requires Docker; without it the class is skipped.
+ * The clock is fixed at 2026-11-20. Requires Docker.
  * Each test runs in a transaction that is rolled back.
  */
 class AcademicYearServiceIntegrationTest extends IntegrationTestBase {

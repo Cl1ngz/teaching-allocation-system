@@ -38,9 +38,7 @@ import static pl.pb.tas.teaching_allocation_system.TestHelper.statistics;
 
 /**
  * Course list and class-hours queries on a real PostgreSQL started by
- * Testcontainers. The full application context runs the Flyway migrations and
- * Hibernate validates the entities against them. Requires Docker; without it
- * the class is skipped. Each test runs in a transaction that is rolled back.
+ * Testcontainers. Requires Docker. Each test runs in a transaction that is rolled back.
  */
 class CourseRepositoryTest extends RepositoryTestBase {
 

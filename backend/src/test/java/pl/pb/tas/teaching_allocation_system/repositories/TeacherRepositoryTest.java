@@ -34,10 +34,8 @@ import static pl.pb.tas.teaching_allocation_system.TestHelper.flushAndClear;
 import static pl.pb.tas.teaching_allocation_system.TestHelper.statistics;
 
 /**
- * Repository tests on a real PostgreSQL started by Testcontainers. The full
- * application context runs the Flyway migrations and Hibernate validates the
- * entities against them (ddl-auto=validate). Requires Docker; without it the
- * class is skipped. Each test runs in a transaction that is rolled back.
+ * Repository tests on a real PostgreSQL started by Testcontainers. Requires Docker.
+ * Each test runs in a transaction that is rolled back.
  */
 class TeacherRepositoryTest extends RepositoryTestBase {
 
