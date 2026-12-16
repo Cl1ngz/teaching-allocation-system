@@ -9,13 +9,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.transaction.annotation.Transactional;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -56,17 +50,9 @@ import static pl.pb.tas.teaching_allocation_system.TestHelper.flushAndClear;
 /**
  * Mapping tests of the key relations of the remaining model areas (SF-18), on
  * PostgreSQL started by Testcontainers (same approach as TeacherRepositoryTest).
- * The full context also validates every entity against the Flyway schema.
- * Requires Docker; without it the class is skipped. Each test is rolled back.
+ * Requires Docker. Each test is rolled back.
  */
-@SpringBootTest
-@Testcontainers(disabledWithoutDocker = true)
-@Transactional
-class ModelMappingTest {
-
-    @Container
-    @ServiceConnection
-    static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:15-alpine");
+class ModelMappingTest extends RepositoryTestBase {
 
     @Autowired private AcademicDegreeRepository degreeRepository;
     @Autowired private OrganizationalUnitRepository unitRepository;

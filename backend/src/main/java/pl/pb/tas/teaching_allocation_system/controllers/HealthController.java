@@ -8,6 +8,9 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
+import org.springframework.boot.health.contributor.Status;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -28,9 +31,9 @@ public class HealthController {
     @GetMapping("/api/v1/health")
     @Operation(
             summary = "Application health check",
-            description = "Returns basic application health status (does not check the database connection; use /actuator/health for database status).")
+            description = "Returns the real-time health status of the application and its dependencies, including the database connection.")
     @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Application is running",
+            @ApiResponse(responseCode = "200", description = "Application and its dependencies are healthy",
                     content = @Content(mediaType = "application/json",
                             schema = @Schema(implementation = HealthResponse.class),
                             examples = @ExampleObject(value = """
@@ -51,8 +54,13 @@ public class HealthController {
                                       "errorId": "550e8400-e29b-41d4-a716-446655440000"
                                     }
                                     """))),
+
     })
-    public HealthResponse health() {
-        return healthCheckService.getHealth();
+    public ResponseEntity<HealthResponse> health() {
+        HealthResponse response = healthCheckService.getHealth();
+        HttpStatus httpStatus = Status.UP.getCode().equals(response.status())
+                ? HttpStatus.OK
+                : HttpStatus.SERVICE_UNAVAILABLE;
+        return ResponseEntity.status(httpStatus).body(response);
     }
 }

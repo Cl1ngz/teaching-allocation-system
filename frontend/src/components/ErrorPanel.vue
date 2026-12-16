@@ -8,10 +8,8 @@
         <details class="details-accordion">
             <summary>Szczegóły</summary>
             <div class="error-details">
-                <div>
-                    Kod błędu: <code>{{ error.code }}</code>
-                </div>
-                <!-- prettier-ignore -->
+                <div>Kod błędu: <code>{{ error.code }}</code></div>
+                <!-- oxfmt-ignore -->
                 <template v-if="(error instanceof ApiError)">
                     <div>
                         ID zdarzenia: <code>{{ error.errorId }}</code>

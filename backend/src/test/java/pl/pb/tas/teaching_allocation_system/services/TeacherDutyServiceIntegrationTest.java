@@ -9,14 +9,8 @@ import jakarta.persistence.PersistenceContext;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.springframework.test.context.ActiveProfiles;
-import org.springframework.transaction.annotation.Transactional;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
+import pl.pb.tas.teaching_allocation_system.IntegrationTestBase;
 import pl.pb.tas.teaching_allocation_system.models.CreateEmploymentRequest;
 import pl.pb.tas.teaching_allocation_system.models.CreateTeacherDutyRequest;
 import pl.pb.tas.teaching_allocation_system.models.CreateTeacherRequest;
@@ -44,15 +38,7 @@ import static pl.pb.tas.teaching_allocation_system.TestHelper.flushAndClear;
  * Verifies V11 duty_types seed, default reductionHours and automatic pensum
  * recalculation when duties are added, updated or deleted against PostgreSQL.
  */
-@SpringBootTest
-@ActiveProfiles("dev")
-@Testcontainers(disabledWithoutDocker = true)
-@Transactional
-class TeacherDutyServiceIntegrationTest {
-
-	@Container
-	@ServiceConnection
-	static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:15-alpine");
+class TeacherDutyServiceIntegrationTest extends IntegrationTestBase {
 
 	@Autowired
 	private DictionaryService dictionaryService;

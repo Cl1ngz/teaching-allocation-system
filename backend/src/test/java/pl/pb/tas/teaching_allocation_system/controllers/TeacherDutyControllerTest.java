@@ -79,7 +79,7 @@ class TeacherDutyControllerTest {
 								}
 								"""))
 				.andExpect(status().isCreated())
-				.andExpect(header().string("Location", "/api/v1/teacher-duties/15"))
+				.andExpect(header().string("Location", "http://localhost/api/v1/teacher-duties/15"))
 				.andExpect(jsonPath("$.reductionHours").value(120.0));
 	}
 

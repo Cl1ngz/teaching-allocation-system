@@ -1,6 +1,6 @@
 package pl.pb.tas.teaching_allocation_system.controllers;
 
-import java.net.URI;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import java.util.List;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -31,9 +31,11 @@ import pl.pb.tas.teaching_allocation_system.models.UpdateTeacherDutyRequest;
 import pl.pb.tas.teaching_allocation_system.services.TeacherDutyService;
 
 @RestController
-@RequestMapping("/api/v1")
+@RequestMapping(ApiPaths.V1)
 @Tag(name = "Teacher Duties", description = "Additional duties and pensum reductions")
 public class TeacherDutyController {
+
+	private static final String TEACHER_DUTIES_PATH = "/teacher-duties";
 
 	private final TeacherDutyService teacherDutyService;
 
@@ -85,11 +87,16 @@ public class TeacherDutyController {
 			@Valid @RequestBody CreateTeacherDutyRequest request) {
 		TeacherDutyResponse created = teacherDutyService.createDuty(teacherId, request);
 		return ResponseEntity
-				.created(URI.create("/api/v1/teacher-duties/" + created.id()))
+				.created(ServletUriComponentsBuilder.fromCurrentContextPath()
+						.path(ApiPaths.V1)
+						.path(TEACHER_DUTIES_PATH)
+						.path("/{id}")
+						.buildAndExpand(created.id())
+						.toUri())
 				.body(created);
 	}
 
-	@GetMapping("/teacher-duties/{id}")
+	@GetMapping(TEACHER_DUTIES_PATH + "/{id}")
 	@Operation(summary = "Teacher duty details", description = "Returns a single teacher duty record.")
 	@ApiResponses({
 			@ApiResponse(responseCode = "200", description = "Teacher duty details",
@@ -107,7 +114,7 @@ public class TeacherDutyController {
 		return teacherDutyService.getDuty(id);
 	}
 
-	@PutMapping("/teacher-duties/{id}")
+	@PutMapping(TEACHER_DUTIES_PATH + "/{id}")
 	@Operation(
 			summary = "Update a teacher duty",
 			description = "Updates the duty and recalculates the teacher's pensum for the affected academic year(s).")
@@ -130,7 +137,7 @@ public class TeacherDutyController {
 		return teacherDutyService.updateDuty(id, request);
 	}
 
-	@DeleteMapping("/teacher-duties/{id}")
+	@DeleteMapping(TEACHER_DUTIES_PATH + "/{id}")
 	@Operation(
 			summary = "Delete a teacher duty",
 			description = "Deletes the duty and recalculates the teacher's pensum for that academic year.")

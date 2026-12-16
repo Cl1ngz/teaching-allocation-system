@@ -55,7 +55,7 @@ class OfferingControllerTest {
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("{\"courseId\": 7}"))
 				.andExpect(status().isCreated())
-				.andExpect(header().string("Location", "/api/v1/offerings/3"))
+				.andExpect(header().string("Location", "http://localhost/api/v1/offerings/3"))
 				.andExpect(jsonPath("$.id").value(3))
 				.andExpect(jsonPath("$.courseCode").value("INF-101"))
 				.andExpect(jsonPath("$.status").value("PLANNED"))

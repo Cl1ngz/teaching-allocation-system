@@ -1,6 +1,6 @@
 package pl.pb.tas.teaching_allocation_system.controllers;
 
-import java.net.URI;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
@@ -137,7 +137,10 @@ public class StudyProgramController {
 			@Valid @RequestBody CreateStudyProgramRequest request) {
 		StudyProgramDetail created = studyProgramService.createStudyProgram(request);
 		return ResponseEntity
-				.created(URI.create("/api/v1/study-programs/" + created.id()))
+				.created(ServletUriComponentsBuilder.fromCurrentRequest()
+						.path("/{id}")
+						.buildAndExpand(created.id())
+						.toUri())
 				.body(created);
 	}
 

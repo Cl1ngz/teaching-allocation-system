@@ -10,15 +10,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
-import org.springframework.transaction.annotation.Transactional;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
@@ -44,18 +38,9 @@ import static pl.pb.tas.teaching_allocation_system.TestHelper.statistics;
 
 /**
  * Course list and class-hours queries on a real PostgreSQL started by
- * Testcontainers. The full application context runs the Flyway migrations and
- * Hibernate validates the entities against them. Requires Docker; without it
- * the class is skipped. Each test runs in a transaction that is rolled back.
+ * Testcontainers. Requires Docker. Each test runs in a transaction that is rolled back.
  */
-@SpringBootTest(properties = "spring.jpa.properties.hibernate.generate_statistics=true")
-@Testcontainers(disabledWithoutDocker = true)
-@Transactional
-class CourseRepositoryTest {
-
-    @Container
-    @ServiceConnection
-    static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:15-alpine");
+class CourseRepositoryTest extends RepositoryTestBase {
 
     @Autowired
     private CourseRepository courseRepository;

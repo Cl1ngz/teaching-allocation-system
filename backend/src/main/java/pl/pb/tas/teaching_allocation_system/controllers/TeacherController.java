@@ -1,6 +1,6 @@
 package pl.pb.tas.teaching_allocation_system.controllers;
 
-import java.net.URI;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -179,7 +179,10 @@ public class TeacherController {
 	public ResponseEntity<TeacherDetail> createTeacher(@Valid @RequestBody CreateTeacherRequest request) {
 		TeacherDetail created = teacherService.createTeacher(request);
 		return ResponseEntity
-				.created(URI.create("/api/v1/teachers/" + created.id()))
+				.created(ServletUriComponentsBuilder.fromCurrentRequest()
+						.path("/{id}")
+						.buildAndExpand(created.id())
+						.toUri())
 				.body(created);
 	}
 

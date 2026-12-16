@@ -1,6 +1,6 @@
 package pl.pb.tas.teaching_allocation_system.controllers;
 
-import java.net.URI;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import java.util.List;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -93,7 +93,10 @@ public class SpecializationController {
 			@Valid @RequestBody CreateSpecializationRequest request) {
 		SpecializationResponse created = specializationService.createSpecialization(request);
 		return ResponseEntity
-				.created(URI.create("/api/v1/specializations/" + created.id()))
+				.created(ServletUriComponentsBuilder.fromCurrentRequest()
+						.path("/{id}")
+						.buildAndExpand(created.id())
+						.toUri())
 				.body(created);
 	}
 

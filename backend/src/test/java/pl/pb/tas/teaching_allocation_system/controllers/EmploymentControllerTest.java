@@ -87,7 +87,7 @@ class EmploymentControllerTest {
 								}
 								"""))
 				.andExpect(status().isCreated())
-				.andExpect(header().string("Location", "/api/v1/employments/15"))
+				.andExpect(header().string("Location", "http://localhost/api/v1/employments/15"))
 				.andExpect(jsonPath("$.id").value(15));
 	}
 
