@@ -15,7 +15,10 @@ import pl.pb.tas.teaching_allocation_system.IntegrationTestBase;
  */
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@TestPropertySource(properties = "spring.jpa.properties.hibernate.generate_statistics=true")
+@TestPropertySource(properties = {
+		"spring.jpa.properties.hibernate.generate_statistics=true",
+		"spring.flyway.locations=classpath:db/migration"
+})
 @Testcontainers(disabledWithoutDocker = true)
 public abstract class RepositoryTestBase {
 

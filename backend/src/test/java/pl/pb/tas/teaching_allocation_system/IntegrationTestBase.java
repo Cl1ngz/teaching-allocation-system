@@ -25,7 +25,10 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
  */
 @SpringBootTest
 @Import(SharedClockConfig.class)
-@TestPropertySource(properties = "spring.jpa.properties.hibernate.generate_statistics=true")
+@TestPropertySource(properties = {
+		"spring.jpa.properties.hibernate.generate_statistics=true",
+		"spring.flyway.locations=classpath:db/migration"
+})
 @Testcontainers(disabledWithoutDocker = true)
 @Transactional
 public abstract class IntegrationTestBase {
