@@ -34,13 +34,12 @@ import pl.pb.tas.teaching_allocation_system.models.UpdateClassGroupRequest;
 import pl.pb.tas.teaching_allocation_system.services.ClassGroupService;
 
 @RestController
-@RequestMapping(ClassGroupController.API_V1)
+@RequestMapping(ApiPaths.V1)
 @Validated
 @Tag(name = "Class groups", description = "Groups of an offered course and their assignment cover")
 public class ClassGroupController {
 
-	static final String API_V1 = "/api/v1";
-	private static final String CLASS_GROUP_BY_ID_PATH = "/class-groups/{id}";
+	private static final String CLASS_GROUPS_PATH = "/class-groups";
 
 	private static final String GROUP_EXAMPLE = """
 			{
@@ -110,8 +109,9 @@ public class ClassGroupController {
 		ClassGroupListItem created = classGroupService.createGroup(id, request);
 		return ResponseEntity
 				.created(ServletUriComponentsBuilder.fromCurrentContextPath()
-						.path(API_V1)
-						.path(CLASS_GROUP_BY_ID_PATH)
+						.path(ApiPaths.V1)
+						.path(CLASS_GROUPS_PATH)
+						.path("/{id}")
 						.buildAndExpand(created.id())
 						.toUri())
 				.body(created);
@@ -178,7 +178,7 @@ public class ClassGroupController {
 		return classGroupService.getGroups(id);
 	}
 
-	@GetMapping(CLASS_GROUP_BY_ID_PATH)
+	@GetMapping(CLASS_GROUPS_PATH + "/{id}")
 	@Operation(summary = "Group details",
 			description = "One group with its class type, the summed DRAFT and APPROVED assignment shares "
 					+ "and the unallocated hours, the same data as one item of the offering's group list. "
@@ -205,7 +205,7 @@ public class ClassGroupController {
 		return classGroupService.getGroup(id);
 	}
 
-	@PutMapping(CLASS_GROUP_BY_ID_PATH)
+	@PutMapping(CLASS_GROUPS_PATH + "/{id}")
 	@Operation(summary = "Edit a group",
 			description = "Changes the hours and the student count. The version must match the group's "
 					+ "current version, otherwise the request is rejected as stale.")

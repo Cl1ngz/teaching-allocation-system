@@ -31,12 +31,11 @@ import pl.pb.tas.teaching_allocation_system.models.UpdateAssignmentRequest;
 import pl.pb.tas.teaching_allocation_system.services.TeachingAssignmentService;
 
 @RestController
-@RequestMapping(TeachingAssignmentController.API_V1)
+@RequestMapping(ApiPaths.V1)
 @Tag(name = "Teaching assignments", description = "Teachers assigned to class groups with percentage shares")
 public class TeachingAssignmentController {
 
-	static final String API_V1 = "/api/v1";
-	private static final String ASSIGNMENT_BY_ID_PATH = "/assignments/{id}";
+	private static final String ASSIGNMENTS_PATH = "/assignments";
 
 	private static final String ASSIGNMENT_EXAMPLE = """
 			{
@@ -326,14 +325,15 @@ public class TeachingAssignmentController {
 		AssignmentItem created = assignmentService.createAssignment(groupId, request);
 		return ResponseEntity
 				.created(ServletUriComponentsBuilder.fromCurrentContextPath()
-						.path(API_V1)
-						.path(ASSIGNMENT_BY_ID_PATH)
+						.path(ApiPaths.V1)
+						.path(ASSIGNMENTS_PATH)
+						.path("/{id}")
 						.buildAndExpand(created.id())
 						.toUri())
 				.body(created);
 	}
 
-	@GetMapping(ASSIGNMENT_BY_ID_PATH)
+	@GetMapping(ASSIGNMENTS_PATH + "/{id}")
 	@Operation(summary = "Get an assignment")
 	@ApiResponses({
 			@ApiResponse(responseCode = "200", description = "The assignment",
@@ -358,7 +358,7 @@ public class TeachingAssignmentController {
 		return assignmentService.getAssignment(id);
 	}
 
-	@PatchMapping(ASSIGNMENT_BY_ID_PATH)
+	@PatchMapping(ASSIGNMENTS_PATH + "/{id}")
 	@Operation(summary = "Change the share of a DRAFT assignment",
 			description = "Only DRAFT assignments can be edited. version must match the current version; "
 					+ "the new share must keep the group's non-cancelled shares at most 100.")

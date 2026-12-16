@@ -30,12 +30,11 @@ import pl.pb.tas.teaching_allocation_system.models.UpdateEmploymentRequest;
 import pl.pb.tas.teaching_allocation_system.services.EmploymentService;
 
 @RestController
-@RequestMapping(EmploymentController.API_V1)
+@RequestMapping(ApiPaths.V1)
 @Tag(name = "Employments", description = "Teacher employment history")
 public class EmploymentController {
 
-	static final String API_V1 = "/api/v1";
-	private static final String EMPLOYMENT_BY_ID_PATH = "/employments/{id}";
+	private static final String EMPLOYMENTS_PATH = "/employments";
 
 	private final EmploymentService employmentService;
 
@@ -100,14 +99,15 @@ public class EmploymentController {
 		TeacherEmploymentItem created = employmentService.createEmployment(teacherId, request);
 		return ResponseEntity
 				.created(ServletUriComponentsBuilder.fromCurrentContextPath()
-						.path(API_V1)
-						.path(EMPLOYMENT_BY_ID_PATH)
+						.path(ApiPaths.V1)
+						.path(EMPLOYMENTS_PATH)
+						.path("/{id}")
 						.buildAndExpand(created.id())
 						.toUri())
 				.body(created);
 	}
 	
-	@GetMapping(EMPLOYMENT_BY_ID_PATH)
+	@GetMapping(EMPLOYMENTS_PATH + "/{id}")
 	@Operation(
 			summary = "Employment details",
 			description = "Returns a single employment record with unit and position.")
@@ -133,7 +133,7 @@ public class EmploymentController {
 		return employmentService.getEmployment(id);
 	}
 
-	@PutMapping(EMPLOYMENT_BY_ID_PATH)
+	@PutMapping(EMPLOYMENTS_PATH + "/{id}")
 	@Operation(
 			summary = "Update an employment",
 			description = "Updates unit, position, staff group, employment type, FTE and validity dates.")

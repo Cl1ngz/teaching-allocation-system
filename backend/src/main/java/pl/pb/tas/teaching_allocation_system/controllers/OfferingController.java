@@ -33,13 +33,12 @@ import pl.pb.tas.teaching_allocation_system.models.enums.OfferingStatus;
 import pl.pb.tas.teaching_allocation_system.services.OfferingService;
 
 @RestController
-@RequestMapping(OfferingController.API_V1)
+@RequestMapping(ApiPaths.V1)
 @Validated
 @Tag(name = "Course offerings", description = "Courses offered in a semester")
 public class OfferingController {
 
-	static final String API_V1 = "/api/v1";
-	private static final String OFFERING_BY_ID_PATH = "/offerings/{id}";
+	private static final String OFFERINGS_PATH = "/offerings";
 
 	private static final String OFFERING_EXAMPLE = """
 			{
@@ -107,8 +106,9 @@ public class OfferingController {
 		OfferingListItem created = offeringService.createOffering(semesterId, request);
 		return ResponseEntity
 				.created(ServletUriComponentsBuilder.fromCurrentContextPath()
-						.path(API_V1)
-						.path(OFFERING_BY_ID_PATH)
+						.path(ApiPaths.V1)
+						.path(OFFERINGS_PATH)
+						.path("/{id}")
 						.buildAndExpand(created.id())
 						.toUri())
 				.body(created);
@@ -142,7 +142,7 @@ public class OfferingController {
 		return offeringService.getOfferings(semesterId, unitId, status);
 	}
 
-	@GetMapping(OFFERING_BY_ID_PATH)
+	@GetMapping(OFFERINGS_PATH + "/{id}")
 	@Operation(summary = "Offering details",
 			description = "One offering with the course and its assignment cover, the same data as one "
 					+ "item of the semester list. CANCELLED assignments are ignored.")
@@ -168,7 +168,7 @@ public class OfferingController {
 		return offeringService.getOffering(id);
 	}
 
-	@PatchMapping(OFFERING_BY_ID_PATH)
+	@PatchMapping(OFFERINGS_PATH + "/{id}")
 	@Operation(summary = "Change the offering status",
 			description = "Moves the status one step: PLANNED <-> OPEN <-> CLOSED. The same status and "
 					+ "jumps over a step are rejected.")

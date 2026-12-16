@@ -31,12 +31,11 @@ import pl.pb.tas.teaching_allocation_system.models.UpdateTeacherDutyRequest;
 import pl.pb.tas.teaching_allocation_system.services.TeacherDutyService;
 
 @RestController
-@RequestMapping(TeacherDutyController.API_V1)
+@RequestMapping(ApiPaths.V1)
 @Tag(name = "Teacher Duties", description = "Additional duties and pensum reductions")
 public class TeacherDutyController {
 
-	static final String API_V1 = "/api/v1";
-	private static final String DUTY_BY_ID_PATH = "/teacher-duties/{id}";
+	private static final String TEACHER_DUTIES_PATH = "/teacher-duties";
 
 	private final TeacherDutyService teacherDutyService;
 
@@ -99,14 +98,15 @@ public class TeacherDutyController {
 		TeacherDutyResponse created = teacherDutyService.createDuty(teacherId, request);
 		return ResponseEntity
 				.created(ServletUriComponentsBuilder.fromCurrentContextPath()
-						.path(API_V1)
-						.path(DUTY_BY_ID_PATH)
+						.path(ApiPaths.V1)
+						.path(TEACHER_DUTIES_PATH)
+						.path("/{id}")
 						.buildAndExpand(created.id())
 						.toUri())
 				.body(created);
 	}
 
-	@GetMapping(DUTY_BY_ID_PATH)
+	@GetMapping(TEACHER_DUTIES_PATH + "/{id}")
 	@Operation(summary = "Teacher duty details", description = "Returns a single teacher duty record.")
 	@ApiResponses({
 			@ApiResponse(responseCode = "200", description = "Teacher duty details",
@@ -129,7 +129,7 @@ public class TeacherDutyController {
 		return teacherDutyService.getDuty(id);
 	}
 
-	@PutMapping(DUTY_BY_ID_PATH)
+	@PutMapping(TEACHER_DUTIES_PATH + "/{id}")
 	@Operation(
 			summary = "Update a teacher duty",
 			description = "Updates the duty and recalculates the teacher's pensum for the affected academic year(s).")
@@ -157,7 +157,7 @@ public class TeacherDutyController {
 		return teacherDutyService.updateDuty(id, request);
 	}
 
-	@DeleteMapping(DUTY_BY_ID_PATH)
+	@DeleteMapping(TEACHER_DUTIES_PATH + "/{id}")
 	@Operation(
 			summary = "Delete a teacher duty",
 			description = "Deletes the duty and recalculates the teacher's pensum for that academic year.")
