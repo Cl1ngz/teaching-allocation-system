@@ -7,7 +7,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import pl.pb.tas.teaching_allocation_system.exceptions.ApplicationException;
-import pl.pb.tas.teaching_allocation_system.exceptions.ErrorCode;
 import pl.pb.tas.teaching_allocation_system.models.AssignmentItem;
 import pl.pb.tas.teaching_allocation_system.models.CreateAssignmentRequest;
 import pl.pb.tas.teaching_allocation_system.models.UpdateAssignmentRequest;
@@ -63,8 +62,8 @@ public class TeachingAssignmentService {
 				.orElseThrow(() -> ApplicationException.invalidField("teacherId", "Exists",
 						"teacher does not exist"));
 		if (!teacher.isActive()) {
-			throw new ApplicationException(ErrorCode.CONFLICT,
-					"Teacher " + teacher.getId() + " is inactive and cannot be assigned.");
+			throw ApplicationException.conflict(
+					"The teacher is inactive and cannot be assigned.");
 		}
 		assertDegree(teacher, group.getOffering().getCourse());
 
@@ -83,8 +82,7 @@ public class TeachingAssignmentService {
 		TeachingAssignment assignment = lockGroupAndLoad(id);
 		assertOfferingOpen(assignment.getClassGroup());
 		if (!assignment.getVersion().equals(request.version())) {
-			throw new ApplicationException(ErrorCode.CONFLICT,
-					"The assignment was changed by someone else. Reload it and try again.");
+			throw ApplicationException.staleVersion("assignment");
 		}
 		assertDraft(assignment, "edited");
 
@@ -117,7 +115,7 @@ public class TeachingAssignmentService {
 		List<TeachingAssignment> current = assignmentRepository.findByClassGroupId(groupId);
 		BigDecimal sum = activeShareSum(current, null);
 		if (sum.compareTo(HUNDRED) != 0) {
-			throw new ApplicationException(ErrorCode.CONFLICT,
+			throw ApplicationException.conflict(
 					"The shares of group " + group.getGroupCode() + " sum to " + sum.stripTrailingZeros().toPlainString()
 							+ "%; approval requires exactly 100%.");
 		}
@@ -125,7 +123,7 @@ public class TeachingAssignmentService {
 				.filter(a -> a.getStatus() == AssignmentStatus.DRAFT)
 				.toList();
 		if (drafts.isEmpty()) {
-			throw new ApplicationException(ErrorCode.CONFLICT,
+			throw ApplicationException.conflict(
 					"Group " + group.getGroupCode() + " has no DRAFT assignments to approve.");
 		}
 		drafts.forEach(a -> a.setStatus(AssignmentStatus.APPROVED));
@@ -136,13 +134,13 @@ public class TeachingAssignmentService {
 	public AssignmentItem getAssignment(long id) {
 		return assignmentRepository.findWithDetailsById(id)
 				.map(TeachingAssignmentService::toItem)
-				.orElseThrow(() -> assignmentNotFound(id));
+				.orElseThrow(() -> ApplicationException.notFound("assignment"));
 	}
 
 	/** All assignments of the group, CANCELLED included, so the history stays visible. */
 	public List<AssignmentItem> getGroupAssignments(long groupId) {
 		if (!classGroupRepository.existsById(groupId)) {
-			throw groupNotFound(groupId);
+			throw ApplicationException.notFound("class group");
 		}
 		return groupItems(groupId);
 	}
@@ -150,10 +148,10 @@ public class TeachingAssignmentService {
 	/** DRAFT and APPROVED assignments of a teacher in a semester; CANCELLED ones are not the teacher's classes. */
 	public List<AssignmentItem> getTeacherAssignments(long teacherId, long semesterId) {
 		if (!teacherRepository.existsById(teacherId)) {
-			throw new ApplicationException(ErrorCode.NOT_FOUND, "Teacher " + teacherId + " does not exist.");
+			throw ApplicationException.notFound("teacher");
 		}
 		if (!semesterRepository.existsById(semesterId)) {
-			throw new ApplicationException(ErrorCode.NOT_FOUND, "Semester " + semesterId + " does not exist.");
+			throw ApplicationException.notFound("semester");
 		}
 		return assignmentRepository.findByTeacherAndSemester(teacherId, semesterId, AssignmentStatus.CANCELLED)
 				.stream()
@@ -163,16 +161,16 @@ public class TeachingAssignmentService {
 
 	private ClassGroup lockGroup(long groupId) {
 		return classGroupRepository.findForUpdateById(groupId)
-				.orElseThrow(() -> groupNotFound(groupId));
+				.orElseThrow(() -> ApplicationException.notFound("class group"));
 	}
 
 	/** Locks the assignment's group first, then reads the assignment, so it reflects committed changes. */
 	private TeachingAssignment lockGroupAndLoad(long assignmentId) {
 		Long groupId = assignmentRepository.findClassGroupIdById(assignmentId)
-				.orElseThrow(() -> assignmentNotFound(assignmentId));
+				.orElseThrow(() -> ApplicationException.notFound("assignment"));
 		lockGroup(groupId);
 		return assignmentRepository.findWithDetailsById(assignmentId)
-				.orElseThrow(() -> assignmentNotFound(assignmentId));
+				.orElseThrow(() -> ApplicationException.notFound("assignment"));
 	}
 
 	private List<AssignmentItem> groupItems(long groupId) {
@@ -183,7 +181,7 @@ public class TeachingAssignmentService {
 
 	private static void assertOfferingOpen(ClassGroup group) {
 		if (group.getOffering().getStatus() == OfferingStatus.CLOSED) {
-			throw new ApplicationException(ErrorCode.CONFLICT,
+			throw ApplicationException.conflict(
 					"The offering of group " + group.getGroupCode() + " is closed; its assignments are read-only. "
 							+ "Reopen the offering to change them.");
 		}
@@ -196,7 +194,7 @@ public class TeachingAssignmentService {
 		}
 		AcademicDegree held = teacher.getAcademicDegree();
 		if (held.getRankOrder() < required.getRankOrder()) {
-			throw new ApplicationException(ErrorCode.CONFLICT,
+			throw ApplicationException.conflict(
 					"Course " + course.getCode() + " requires at least the degree '" + required.getName()
 							+ "'; the teacher has '" + held.getName() + "'.");
 		}
@@ -204,14 +202,14 @@ public class TeachingAssignmentService {
 
 	private static void assertDraft(TeachingAssignment assignment, String action) {
 		if (assignment.getStatus() != AssignmentStatus.DRAFT) {
-			throw new ApplicationException(ErrorCode.CONFLICT,
+			throw ApplicationException.conflict(
 					"Only DRAFT assignments can be " + action + "; this one is " + assignment.getStatus() + ".");
 		}
 	}
 
 	private static void assertShareFits(BigDecimal newSum) {
 		if (newSum.compareTo(HUNDRED) > 0) {
-			throw new ApplicationException(ErrorCode.CONFLICT,
+			throw ApplicationException.conflict(
 					"The shares of the group would sum to " + newSum.stripTrailingZeros().toPlainString()
 							+ "%; the limit is 100%.");
 		}
@@ -228,14 +226,6 @@ public class TeachingAssignmentService {
 
 	private static boolean isActive(TeachingAssignment assignment) {
 		return assignment.getStatus() != AssignmentStatus.CANCELLED;
-	}
-
-	private static ApplicationException groupNotFound(long id) {
-		return new ApplicationException(ErrorCode.NOT_FOUND, "Class group " + id + " does not exist.");
-	}
-
-	private static ApplicationException assignmentNotFound(long id) {
-		return new ApplicationException(ErrorCode.NOT_FOUND, "Assignment " + id + " does not exist.");
 	}
 
 	private static AssignmentItem toItem(TeachingAssignment a) {

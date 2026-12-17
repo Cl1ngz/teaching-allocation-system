@@ -89,10 +89,10 @@ class TeacherControllerTest {
 	@Test
 	void passesSortParameterToService() throws Exception {
 		when(teacherService.getTeachers(isNull(), isNull(), isNull(), eq(0), isNull(),
-				eq(new String[]{"lastName", "desc"})))
+				eq(new String[]{"lastName:desc"})))
 				.thenReturn(new PageResponse<>(List.of(), 0, 20, 0, 0));
 
-		mockMvc.perform(get("/api/v1/teachers").param("sort", "lastName,desc"))
+		mockMvc.perform(get("/api/v1/teachers").param("sort", "lastName:desc"))
 				.andExpect(status().isOk());
 	}
 
@@ -109,13 +109,14 @@ class TeacherControllerTest {
 	@Test
 	void rejectsUnsupportedSortWithoutExposingInput() throws Exception {
 		when(teacherService.getTeachers(isNull(), isNull(), isNull(), eq(0), isNull(), any(String[].class)))
-				.thenThrow(new ApplicationException(
-						ErrorCode.VALIDATION_ERROR, "Unsupported sort field: privateColumn."));
+				.thenThrow(ApplicationException.invalidField("sort", "SortValidColumn", "unsupported sort field"));
 
-		mockMvc.perform(get("/api/v1/teachers").param("sort", "privateColumn,asc"))
+		mockMvc.perform(get("/api/v1/teachers").param("sort", "privateColumn:asc"))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
 				.andExpect(jsonPath("$.detail").value("Request validation failed."))
+				.andExpect(jsonPath("$.errors[0].field").value("sort"))
+				.andExpect(jsonPath("$.errors[0].code").value("SortValidColumn"))
 				.andExpect(jsonPath("$.errorId").isNotEmpty())
 				.andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.not(
 						org.hamcrest.Matchers.containsString("privateColumn"))));
@@ -171,7 +172,7 @@ class TeacherControllerTest {
 								}
 								"""))
 				.andExpect(status().isCreated())
-				.andExpect(header().string("Location", "/api/v1/teachers/12"))
+				.andExpect(header().string("Location", "http://localhost/api/v1/teachers/12"))
 				.andExpect(jsonPath("$.id").value(12))
 				.andExpect(jsonPath("$.email").value("jan.kowalski@pb.edu.pl"))
 				.andExpect(jsonPath("$.currentUnitId").value((Object) null));
@@ -222,7 +223,7 @@ class TeacherControllerTest {
 				2L, "DR", "doktor", 3L, "Katedra", "adiunkt", List.of(), List.of());
 		when(teacherService.getTeacher(7L)).thenReturn(detail);
 		when(teacherService.getTeacher(99L))
-				.thenThrow(new ApplicationException(ErrorCode.NOT_FOUND, "Teacher 99 does not exist."));
+				.thenThrow(ApplicationException.notFound("teacher"));
 
 		mockMvc.perform(get("/api/v1/teachers/7"))
 				.andExpect(status().isOk())

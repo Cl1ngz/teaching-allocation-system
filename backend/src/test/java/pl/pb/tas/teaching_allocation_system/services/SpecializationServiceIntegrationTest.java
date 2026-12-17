@@ -8,14 +8,8 @@ import jakarta.persistence.PersistenceContext;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.springframework.test.context.ActiveProfiles;
-import org.springframework.transaction.annotation.Transactional;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
+import pl.pb.tas.teaching_allocation_system.IntegrationTestBase;
 import pl.pb.tas.teaching_allocation_system.exceptions.ApplicationException;
 import pl.pb.tas.teaching_allocation_system.exceptions.ErrorCode;
 import pl.pb.tas.teaching_allocation_system.models.CreateSpecializationRequest;
@@ -29,20 +23,13 @@ import pl.pb.tas.teaching_allocation_system.repositories.AcademicDegreeRepositor
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static pl.pb.tas.teaching_allocation_system.TestHelper.flushAndClear;
 
 /**
  * Verifies specialization CRUD, duplicate code 409, full replacement of teacher
  * specializations and visibility in TeacherDetail against PostgreSQL.
  */
-@SpringBootTest
-@ActiveProfiles("dev")
-@Testcontainers(disabledWithoutDocker = true)
-@Transactional
-class SpecializationServiceIntegrationTest {
-
-	@Container
-	@ServiceConnection
-	static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:15-alpine");
+class SpecializationServiceIntegrationTest extends IntegrationTestBase {
 
 	@Autowired
 	private SpecializationService specializationService;
@@ -77,14 +64,12 @@ class SpecializationServiceIntegrationTest {
 		specializationService.replaceTeacherSpecializations(teacher.id(), List.of(
 				new TeacherSpecializationRequest(ai.id(), (short) 3),
 				new TeacherSpecializationRequest(db.id(), (short) 2)));
-		entityManager.flush();
-		entityManager.clear();
+		flushAndClear(entityManager);
 
 		// Replace whole set with just DB at level 1
 		List<TeacherSpecializationItem> replaced = specializationService.replaceTeacherSpecializations(
 				teacher.id(), List.of(new TeacherSpecializationRequest(db.id(), (short) 1)));
-		entityManager.flush();
-		entityManager.clear();
+		flushAndClear(entityManager);
 
 		assertThat(replaced).hasSize(1);
 		assertThat(replaced.getFirst().code()).isEqualTo("SF48_DB");

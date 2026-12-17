@@ -1,6 +1,6 @@
 package pl.pb.tas.teaching_allocation_system.controllers;
 
-import java.net.URI;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
@@ -50,18 +50,12 @@ public class CourseController {
 			description = "Paginated course catalogue with optional unit, study program, active and search filters.")
 	@ApiResponses({
 			@ApiResponse(responseCode = "200", description = "Paginated course list",
-					content = @Content(mediaType = "application/json",
-							schema = @Schema(implementation = PageResponse.class))),
+					useReturnTypeSchema = true,
+					content = @Content(mediaType = "application/json")),
 			@ApiResponse(responseCode = "400",
 					description = "Invalid pagination/sorting/filter parameter or malformed request (VALIDATION_ERROR, MALFORMED_REQUEST)",
 					content = @Content(mediaType = "application/problem+json",
 							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class)))
 	})
 	public ResponseEntity<PageResponse<CourseListItem>> listCourses(
 			@Parameter(description = "Only courses of this unit.")
@@ -75,7 +69,7 @@ public class CourseController {
 			@RequestParam(defaultValue = "0") @Min(0) int page,
 			@RequestParam(required = false) @Min(1) @Max(100) Integer size,
 			@Parameter(description = "Sort fields: id, code, name, nameEn, ects, active, unitName. "
-					+ "Format: field or field,asc|desc.", example = "name,asc")
+					+ "Format: field or field:asc|desc; several fields: repeat the parameter or separate them with commas.", example = "name:asc")
 			@RequestParam(required = false) String[] sort) {
 		return ResponseEntity.ok(courseService.getCourses(unitId, studyProgramId, active, q, page, size, sort));
 	}
@@ -98,7 +92,7 @@ public class CourseController {
 									  "type": "about:blank",
 									  "title": "Not Found",
 									  "status": 404,
-									  "detail": "Course 7 does not exist.",
+									  "detail": "Course not found.",
 									  "instance": "/api/v1/courses/7",
 									  "code": "NOT_FOUND",
 									  "timestamp": "2026-12-02T10:00:00Z",
@@ -129,24 +123,22 @@ public class CourseController {
 									  "type": "about:blank",
 									  "title": "Conflict",
 									  "status": 409,
-									  "detail": "Course with code INF-101 already exists.",
+									  "detail": "Course with this code already exists.",
 									  "instance": "/api/v1/courses",
 									  "code": "CONFLICT",
 									  "timestamp": "2026-12-02T10:00:00Z",
 									  "errorId": "c9bf9e57-168c-4c89-bafb-ff5af830be8a"
 									}
 									"""))),
-			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class)))
+
 	})
 	public ResponseEntity<CourseDetail> createCourse(@Valid @RequestBody CreateCourseRequest request) {
 		CourseDetail created = courseService.createCourse(request);
 		return ResponseEntity
-				.created(URI.create("/api/v1/courses/" + created.id()))
+				.created(ServletUriComponentsBuilder.fromCurrentRequest()
+						.path("/{id}")
+						.buildAndExpand(created.id())
+						.toUri())
 				.body(created);
 	}
 
@@ -180,12 +172,7 @@ public class CourseController {
 									  "errorId": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d"
 									}
 									"""))),
-			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class)))
+
 	})
 	public CourseDetail updateCourse(
 			@PathVariable @Parameter(description = "Course id.") long id,
@@ -208,12 +195,7 @@ public class CourseController {
 			@ApiResponse(responseCode = "409", description = "Course is already inactive (CONFLICT)",
 					content = @Content(mediaType = "application/problem+json",
 							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class)))
+
 	})
 	public CourseDetail deactivateCourse(@PathVariable @Parameter(description = "Course id.") long id) {
 		return courseService.setActive(id, false);
@@ -234,12 +216,7 @@ public class CourseController {
 			@ApiResponse(responseCode = "409", description = "Course is already active (CONFLICT)",
 					content = @Content(mediaType = "application/problem+json",
 							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class)))
+
 	})
 	public CourseDetail activateCourse(@PathVariable @Parameter(description = "Course id.") long id) {
 		return courseService.setActive(id, true);

@@ -13,7 +13,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import pl.pb.tas.teaching_allocation_system.exceptions.ApplicationException;
-import pl.pb.tas.teaching_allocation_system.exceptions.ErrorCode;
 import pl.pb.tas.teaching_allocation_system.models.ClosePensumRuleRequest;
 import pl.pb.tas.teaching_allocation_system.models.CreatePensumRuleRequest;
 import pl.pb.tas.teaching_allocation_system.models.PensumRuleResponse;
@@ -87,15 +86,10 @@ public class PensumRuleService {
                    .orElseThrow(() -> ApplicationException.invalidField("positionId", "Exists",
                         "position does not exist"));
 
-        List<PensumRule> existing = pensumRuleRepository
-                .findByPositionIdAndEmployeeGroupAndEmploymentTypeOrderByValidFromAsc(
-                        request.positionId(), request.employeeGroup(), request.employmentType());
-
-        for (PensumRule other : existing) {
-            if (periodsOverlap(request.validFrom(), request.validTo(), other.getValidFrom(), other.getValidTo())) {
-                throw new ApplicationException(ErrorCode.CONFLICT,
-                        "The pensum rule overlaps an existing rule for the same position, employee group and employment type.");
-            }
+        if (pensumRuleRepository.existsOverlapping(request.positionId(), request.employeeGroup(),
+                request.employmentType(), request.validFrom(), request.validTo())) {
+            throw ApplicationException.conflict(
+                    "The pensum rule overlaps an existing rule for the same position, employee group and employment type.");
         }
 
         PensumRule saved = pensumRuleRepository.save(new PensumRule(
@@ -111,10 +105,10 @@ public class PensumRuleService {
     @Transactional
     public PensumRuleResponse closeRule(Long id, ClosePensumRuleRequest request) {
         PensumRule rule = pensumRuleRepository.findById(id)
-                .orElseThrow(() -> new ApplicationException(ErrorCode.NOT_FOUND, "Pensum rule not found."));
+                .orElseThrow(() -> ApplicationException.notFound("pensum rule"));
 
         if (rule.getValidTo() != null) {
-            throw new ApplicationException(ErrorCode.CONFLICT,
+            throw ApplicationException.conflict(
                     "The pensum rule is already closed. Create a new rule instead of editing a closed one.");
         }
         if (request.validTo().isBefore(rule.getValidFrom())) {
@@ -125,12 +119,6 @@ public class PensumRuleService {
         rule.setValidTo(request.validTo());
         PensumRule saved = pensumRuleRepository.save(rule);
         return toResponse(saved);
-    }
-
-    static boolean periodsOverlap(LocalDate fromA, LocalDate toA, LocalDate fromB, LocalDate toB) {
-        boolean aEndsBeforeBStarts = toA != null && toA.isBefore(fromB);
-        boolean bEndsBeforeAStarts = toB != null && toB.isBefore(fromA);
-        return !aEndsBeforeBStarts && !bEndsBeforeAStarts;
     }
 
     private static PensumRuleResponse toResponse(PensumRule rule) {

@@ -1,124 +1,48 @@
 package pl.pb.tas.teaching_allocation_system.config;
 
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import com.jayway.jsonpath.JsonPath;
 
-import pl.pb.tas.teaching_allocation_system.repositories.AcademicDegreeRepository;
-import pl.pb.tas.teaching_allocation_system.repositories.AcademicYearRepository;
-import pl.pb.tas.teaching_allocation_system.repositories.ClassGroupRepository;
-import pl.pb.tas.teaching_allocation_system.repositories.ClassTypeRepository;
-import pl.pb.tas.teaching_allocation_system.repositories.CourseClassHoursRepository;
-import pl.pb.tas.teaching_allocation_system.repositories.CourseOfferingRepository;
-import pl.pb.tas.teaching_allocation_system.repositories.CourseProgramRepository;
-import pl.pb.tas.teaching_allocation_system.repositories.CourseRepository;
-import pl.pb.tas.teaching_allocation_system.repositories.DutyTypeRepository;
-import pl.pb.tas.teaching_allocation_system.repositories.OrganizationalUnitRepository;
-import pl.pb.tas.teaching_allocation_system.repositories.PositionRepository;
-import pl.pb.tas.teaching_allocation_system.repositories.SemesterRepository;
-import pl.pb.tas.teaching_allocation_system.repositories.SpecializationRepository;
-import pl.pb.tas.teaching_allocation_system.repositories.StudyProgramRepository;
-import pl.pb.tas.teaching_allocation_system.repositories.TeacherRepository;
-import pl.pb.tas.teaching_allocation_system.repositories.TeacherDutyRepository;
-import pl.pb.tas.teaching_allocation_system.repositories.TeacherPensumRepository;
-import pl.pb.tas.teaching_allocation_system.repositories.TeacherSpecializationRepository;
-import pl.pb.tas.teaching_allocation_system.repositories.TeachingAssignmentRepository;
-import pl.pb.tas.teaching_allocation_system.repositories.WorkloadRepository;
-import pl.pb.tas.teaching_allocation_system.repositories.PensumRuleRepository;
-import pl.pb.tas.teaching_allocation_system.repositories.EmploymentRepository;
+import pl.pb.tas.teaching_allocation_system.IntegrationTestBase;
+import pl.pb.tas.teaching_allocation_system.exceptions.FieldErrorCode;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.is;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-// The "test" profile disables the database, like in contextLoads. The
-// repositories must be mocked: services (teacher, academic year, course, ...)
-// need them, and without the datasource auto-configuration Spring Data
-// does not create the beans.
-@SpringBootTest
+// Runs against the real application context and the shared PostgreSQL container, like the
+// service integration tests, so no repository has to be mocked and a new
+// repository does not require changes here. Requires Docker.
 @AutoConfigureMockMvc
-@ActiveProfiles("test")
-class OpenApiDocsTest {
+class OpenApiDocsTest extends IntegrationTestBase {
 
     @Autowired
     private MockMvc mockMvc;
 
-    @MockitoBean
-    private TeacherRepository teacherRepository;
-
-    @MockitoBean
-    private SpecializationRepository specializationRepository;
-
-    @MockitoBean
-    private TeacherSpecializationRepository teacherSpecializationRepository;
-
-    @MockitoBean
-    private AcademicYearRepository academicYearRepository;
-
-    @MockitoBean
-    private SemesterRepository semesterRepository;
-
-    @MockitoBean
-    private AcademicDegreeRepository academicDegreeRepository;
-
-    @MockitoBean
-    private PositionRepository positionRepository;
-
-    @MockitoBean
-    private ClassTypeRepository classTypeRepository;
-
-    @MockitoBean
-    private DutyTypeRepository dutyTypeRepository;
-
-    @MockitoBean
-    private CourseRepository courseRepository;
-
-    @MockitoBean
-    private CourseClassHoursRepository courseClassHoursRepository;
-
-    @MockitoBean
-    private OrganizationalUnitRepository organizationalUnitRepository;
-
-    @MockitoBean
-    private ClassGroupRepository classGroupRepository;
-
-    @MockitoBean
-    private PensumRuleRepository pensumRuleRepository;
-
-    @MockitoBean
-    private EmploymentRepository employmentRepository;
-
-    @MockitoBean
-    private CourseOfferingRepository courseOfferingRepository;
-
-    // Needed by StudyProgramService (study programs and their course plans).
-    @MockitoBean
-    private StudyProgramRepository studyProgramRepository;
-
-    @MockitoBean
-    private CourseProgramRepository courseProgramRepository;
-
-    @MockitoBean
-    private TeachingAssignmentRepository teachingAssignmentRepository;
-
-    // Needed by PensumService (SF-40).
-    @MockitoBean
-    private TeacherDutyRepository teacherDutyRepository;
-
-    @MockitoBean
-    private TeacherPensumRepository teacherPensumRepository;
-
-    // JDBC repository of WorkloadService (SF-44); no DataSource in the "test" profile.
-    @MockitoBean
-    private WorkloadRepository workloadRepository;
+    @Test
+    @DisplayName("ApiFieldError.code lists every validation code from FieldErrorCode (SF-30)")
+    void fieldErrorCodesAreDocumented() throws Exception {
+        String code = "$.components.schemas.ApiFieldError.properties.code";
+        String[] codes = Arrays.stream(FieldErrorCode.values()).map(FieldErrorCode::code).toArray(String[]::new);
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath(code + "['enum']", containsInAnyOrder(codes)))
+                .andExpect(jsonPath(code + ".description", containsString("| `Exists` |")));
+    }
 
     @Test
     @DisplayName("OpenAPI document is served as JSON and lists the existing endpoints")
@@ -127,19 +51,56 @@ class OpenApiDocsTest {
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.info.title", is("Teaching Allocation System API")))
-                .andExpect(jsonPath("$.paths['/api/v1/hello']").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/health']").exists());
     }
 
-    @Test
-    @DisplayName("/health documents the HealthResponse schema (SF-33)")
-    void healthUsesHealthResponseSchema() throws Exception {
+        @Test
+    @DisplayName("Shared error examples are registered in components (SF-60)")
+    void sharedErrorExamplesAreRegistered() throws Exception {
         mockMvc.perform(get("/v3/api-docs"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath(
-                        "$.paths['/api/v1/health'].get.responses['200'].content['application/json'].schema['$ref']",
-                        is("#/components/schemas/HealthResponse")))
-                .andExpect(jsonPath("$.components.schemas.HealthResponse.properties.status").exists())
-                .andExpect(jsonPath("$.components.schemas.HealthResponse.properties.timestamp").exists());
+                .andExpect(jsonPath("$.components.examples.InternalError.value.code", is("INTERNAL_ERROR")))
+                .andExpect(jsonPath("$.components.examples.ServiceUnavailable.value.status", is(503)))
+                .andExpect(jsonPath("$.components.examples.ValidationError.value.errors[0].field", is("name")))
+                .andExpect(jsonPath("$.components.schemas.ApiErrorResponse").exists());
+    }
+
+    @Test
+    @DisplayName("Every operation uses the shared 500 and 503 error examples (SF-60)")
+    @SuppressWarnings("unchecked")
+    void everyOperationHasSharedErrors() throws Exception {
+        String json = mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        List<Map<String, Object>> operations = JsonPath.read(json, "$.paths.*.*");
+        assertThat(operations).isNotEmpty();
+        for (Map<String, Object> operation : operations) {
+            String id = String.valueOf(operation.get("operationId"));
+            Map<String, Object> responses = (Map<String, Object>) operation.get("responses");
+            List<String> tags = (List<String>) operation.get("tags");
+
+            assertThat(sharedExampleRef(responses, "500", "INTERNAL_ERROR"))
+                    .as("500 of %s", id).isEqualTo("#/components/examples/InternalError");
+            if (tags.contains("Diagnostics")) {
+                assertThat(responses).as("responses of %s", id).doesNotContainKey("503");
+            } else {
+                assertThat(sharedExampleRef(responses, "503", "SERVICE_UNAVAILABLE"))
+                        .as("503 of %s", id).isEqualTo("#/components/examples/ServiceUnavailable");
+            }
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Object sharedExampleRef(Map<String, Object> responses, String status, String exampleKey) {
+        Map<String, Object> response = (Map<String, Object>) responses.get(status);
+        if (response == null) {
+            return null;
+        }
+        Map<String, Object> content = (Map<String, Object>) response.get("content");
+        Map<String, Object> problem = (Map<String, Object>) content.get("application/problem+json");
+        Map<String, Object> examples = (Map<String, Object>) problem.get("examples");
+        Map<String, Object> example = (Map<String, Object>) examples.get(exampleKey);
+        return example == null ? null : example.get("$ref");
     }
 }

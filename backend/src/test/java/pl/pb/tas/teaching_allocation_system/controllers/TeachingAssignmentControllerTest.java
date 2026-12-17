@@ -54,7 +54,7 @@ class TeachingAssignmentControllerTest {
 								{ "teacherId": 7, "sharePercent": 50.00 }
 								"""))
 				.andExpect(status().isCreated())
-				.andExpect(header().string("Location", "/api/v1/assignments/15"))
+				.andExpect(header().string("Location", "http://localhost/api/v1/assignments/15"))
 				.andExpect(jsonPath("$.assignedHours").value(15.00))
 				.andExpect(jsonPath("$.status").value("DRAFT"));
 	}
@@ -148,9 +148,9 @@ class TeachingAssignmentControllerTest {
 	@Test
 	void unknownGroupOrAssignmentIsNotFound() throws Exception {
 		when(assignmentService.getGroupAssignments(99L))
-				.thenThrow(new ApplicationException(ErrorCode.NOT_FOUND, "Class group 99 does not exist."));
+				.thenThrow(ApplicationException.notFound("class group"));
 		when(assignmentService.getAssignment(99L))
-				.thenThrow(new ApplicationException(ErrorCode.NOT_FOUND, "Assignment 99 does not exist."));
+				.thenThrow(ApplicationException.notFound("assignment"));
 
 		mockMvc.perform(get("/api/v1/class-groups/99/assignments"))
 				.andExpect(status().isNotFound())

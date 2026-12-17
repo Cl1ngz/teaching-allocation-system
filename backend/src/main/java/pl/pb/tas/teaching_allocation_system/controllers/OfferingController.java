@@ -1,6 +1,6 @@
 package pl.pb.tas.teaching_allocation_system.controllers;
 
-import java.net.URI;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import java.util.List;
 
 import org.springframework.http.ResponseEntity;
@@ -33,10 +33,12 @@ import pl.pb.tas.teaching_allocation_system.models.enums.OfferingStatus;
 import pl.pb.tas.teaching_allocation_system.services.OfferingService;
 
 @RestController
-@RequestMapping("/api/v1")
+@RequestMapping(ApiPaths.V1)
 @Validated
 @Tag(name = "Course offerings", description = "Courses offered in a semester")
 public class OfferingController {
+
+	private static final String OFFERINGS_PATH = "/offerings";
 
 	private static final String OFFERING_EXAMPLE = """
 			{
@@ -84,26 +86,25 @@ public class OfferingController {
 									  "type": "about:blank",
 									  "title": "Conflict",
 									  "status": 409,
-									  "detail": "Course INF-101 is already offered in semester 1.",
+									  "detail": "The course is already offered in this semester.",
 									  "instance": "/api/v1/semesters/1/offerings",
 									  "code": "CONFLICT",
 									  "timestamp": "2026-12-07T10:00:00Z",
 									  "errorId": "c9bf9e57-168c-4c89-bafb-ff5af830be8a"
 									}
 									"""))),
-			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class)))
 	})
 	public ResponseEntity<OfferingListItem> createOffering(
 			@Parameter(description = "Semester the course is offered in.") @PathVariable long semesterId,
 			@Valid @RequestBody CreateOfferingRequest request) {
 		OfferingListItem created = offeringService.createOffering(semesterId, request);
 		return ResponseEntity
-				.created(URI.create("/api/v1/offerings/" + created.id()))
+				.created(ServletUriComponentsBuilder.fromCurrentContextPath()
+						.path(ApiPaths.V1)
+						.path(OFFERINGS_PATH)
+						.path("/{id}")
+						.buildAndExpand(created.id())
+						.toUri())
 				.body(created);
 	}
 
@@ -120,12 +121,7 @@ public class OfferingController {
 			@ApiResponse(responseCode = "404", description = "No semester with this id (NOT_FOUND)",
 					content = @Content(mediaType = "application/problem+json",
 							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class)))
+
 	})
 	public List<OfferingListItem> getOfferings(
 			@Parameter(description = "Semester whose offerings are listed.") @PathVariable long semesterId,
@@ -135,7 +131,7 @@ public class OfferingController {
 		return offeringService.getOfferings(semesterId, unitId, status);
 	}
 
-	@GetMapping("/offerings/{id}")
+	@GetMapping(OFFERINGS_PATH + "/{id}")
 	@Operation(summary = "Offering details",
 			description = "One offering with the course and its assignment cover, the same data as one "
 					+ "item of the semester list. CANCELLED assignments are ignored.")
@@ -150,18 +146,13 @@ public class OfferingController {
 			@ApiResponse(responseCode = "404", description = "No offering with this id (NOT_FOUND)",
 					content = @Content(mediaType = "application/problem+json",
 							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class)))
+
 	})
 	public OfferingListItem getOffering(@Parameter(description = "Offering id.") @PathVariable long id) {
 		return offeringService.getOffering(id);
 	}
 
-	@PatchMapping("/offerings/{id}")
+	@PatchMapping(OFFERINGS_PATH + "/{id}")
 	@Operation(summary = "Change the offering status",
 			description = "Moves the status one step: PLANNED <-> OPEN <-> CLOSED. The same status and "
 					+ "jumps over a step are rejected.")
@@ -180,12 +171,7 @@ public class OfferingController {
 					description = "The offering already has this status or the change skips a step (CONFLICT)",
 					content = @Content(mediaType = "application/problem+json",
 							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class)))
+
 	})
 	public OfferingListItem updateOfferingStatus(
 			@Parameter(description = "Offering id.") @PathVariable long id,

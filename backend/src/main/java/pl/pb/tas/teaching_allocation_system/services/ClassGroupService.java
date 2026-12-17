@@ -11,7 +11,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import pl.pb.tas.teaching_allocation_system.exceptions.ApplicationException;
-import pl.pb.tas.teaching_allocation_system.exceptions.ErrorCode;
 import pl.pb.tas.teaching_allocation_system.models.ClassGroupListItem;
 import pl.pb.tas.teaching_allocation_system.models.CreateClassGroupRequest;
 import pl.pb.tas.teaching_allocation_system.models.GenerateClassGroupsRequest;
@@ -34,6 +33,7 @@ import pl.pb.tas.teaching_allocation_system.repositories.TeachingAssignmentRepos
  * type; CANCELLED assignments never count towards the allocation.
  */
 @Service
+@Transactional(readOnly = true)
 public class ClassGroupService {
 
 	private static final int GROUP_CODE_MAX_LENGTH = 30;
@@ -99,7 +99,6 @@ public class ClassGroupService {
 		return created;
 	}
 
-	@Transactional(readOnly = true)
 	public List<ClassGroupListItem> getGroups(long offeringId) {
 		requireOffering(offeringId);
 		List<ClassGroup> groups = classGroupRepository.findWithClassTypeByOfferingId(offeringId);
@@ -112,7 +111,6 @@ public class ClassGroupService {
 				.toList();
 	}
 
-	@Transactional(readOnly = true)
 	public ClassGroupListItem getGroup(long id) {
 		ClassGroup group = requireGroup(id);
 		return toListItem(group,
@@ -123,8 +121,7 @@ public class ClassGroupService {
 	public ClassGroupListItem updateGroup(long id, UpdateClassGroupRequest request) {
 		ClassGroup group = requireGroup(id);
 		if (!group.getVersion().equals(request.version())) {
-			throw new ApplicationException(ErrorCode.CONFLICT,
-					"The class group was changed by someone else. Reload it and try again.");
+			throw ApplicationException.staleVersion("class group");
 		}
 		group.setHours(request.hours());
 		group.setStudentCount(request.studentCount());
@@ -135,22 +132,20 @@ public class ClassGroupService {
 
 	private ClassGroup requireGroup(long id) {
 		return classGroupRepository.findWithClassTypeById(id)
-				.orElseThrow(() -> new ApplicationException(ErrorCode.NOT_FOUND,
-						"Class group " + id + " does not exist."));
+				.orElseThrow(() -> ApplicationException.notFound("class group"));
 	}
 
 	private CourseOffering requireOffering(long offeringId) {
 		return offeringRepository.findById(offeringId)
-				.orElseThrow(() -> new ApplicationException(ErrorCode.NOT_FOUND,
-						"Offering " + offeringId + " does not exist."));
+				.orElseThrow(() -> ApplicationException.notFound("offering"));
 	}
 
 	/** CLOSED offerings do not take new groups; editing existing ones stays allowed. */
 	private CourseOffering requireNonClosedOffering(long offeringId) {
 		CourseOffering offering = requireOffering(offeringId);
 		if (offering.getStatus() == OfferingStatus.CLOSED) {
-			throw new ApplicationException(ErrorCode.CONFLICT,
-					"Offering " + offeringId + " is closed; new groups cannot be added to it.");
+			throw ApplicationException.conflict(
+					"The offering is closed; new groups cannot be added to it.");
 		}
 		return offering;
 	}
@@ -179,7 +174,7 @@ public class ClassGroupService {
 				.findExistingGroupCodes(offeringId, classTypeId, groupCodes);
 		if (!existing.isEmpty()) {
 			String codes = existing.stream().sorted().collect(Collectors.joining(", "));
-			throw new ApplicationException(ErrorCode.CONFLICT,
+			throw ApplicationException.conflict(
 					"Group code " + codes + " already exists for this class type in the offering.");
 		}
 	}

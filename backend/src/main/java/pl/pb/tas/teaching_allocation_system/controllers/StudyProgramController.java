@@ -1,6 +1,6 @@
 package pl.pb.tas.teaching_allocation_system.controllers;
 
-import java.net.URI;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
@@ -52,18 +52,13 @@ public class StudyProgramController {
 			description = "Paginated study program catalogue with optional unit, active and search filters.")
 	@ApiResponses({
 			@ApiResponse(responseCode = "200", description = "Paginated study program list",
-					content = @Content(mediaType = "application/json",
-							schema = @Schema(implementation = PageResponse.class))),
+					useReturnTypeSchema = true,
+					content = @Content(mediaType = "application/json")),
 			@ApiResponse(responseCode = "400",
 					description = "Invalid pagination/sorting/filter parameter or malformed request (VALIDATION_ERROR, MALFORMED_REQUEST)",
 					content = @Content(mediaType = "application/problem+json",
 							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class)))
+
 	})
 	public ResponseEntity<PageResponse<StudyProgramListItem>> listStudyPrograms(
 			@Parameter(description = "Only study programs of this unit.")
@@ -75,7 +70,7 @@ public class StudyProgramController {
 			@RequestParam(defaultValue = "0") @Min(0) int page,
 			@RequestParam(required = false) @Min(1) @Max(100) Integer size,
 			@Parameter(description = "Sort fields: id, code, name, level, usosId, active, unitName. "
-					+ "Format: field or field,asc|desc.", example = "name,asc")
+					+ "Format: field or field:asc|desc; several fields: repeat the parameter or separate them with commas.", example = "name:asc")
 			@RequestParam(required = false) String[] sort) {
 		return ResponseEntity.ok(studyProgramService.getStudyPrograms(unitId, active, q, page, size, sort));
 	}
@@ -98,7 +93,7 @@ public class StudyProgramController {
 									  "type": "about:blank",
 									  "title": "Not Found",
 									  "status": 404,
-									  "detail": "Study program 7 does not exist.",
+									  "detail": "Study program not found.",
 									  "instance": "/api/v1/study-programs/7",
 									  "code": "NOT_FOUND",
 									  "timestamp": "2026-12-02T10:00:00Z",
@@ -129,25 +124,23 @@ public class StudyProgramController {
 							  "type": "about:blank",
 							  "title": "Conflict",
 							  "status": 409,
-							  "detail": "Study program with code INF-B already exists.",
+							  "detail": "Study program with this code already exists.",
 							  "instance": "/api/v1/study-programs",
 							  "code": "CONFLICT",
 							  "timestamp": "2026-12-02T10:00:00Z",
 							  "errorId": "c9bf9e57-168c-4c89-bafb-ff5af830be8a"
 							}
 							"""))),
-			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class)))
+
 	})
 	public ResponseEntity<StudyProgramDetail> createStudyProgram(
 			@Valid @RequestBody CreateStudyProgramRequest request) {
 		StudyProgramDetail created = studyProgramService.createStudyProgram(request);
 		return ResponseEntity
-				.created(URI.create("/api/v1/study-programs/" + created.id()))
+				.created(ServletUriComponentsBuilder.fromCurrentRequest()
+						.path("/{id}")
+						.buildAndExpand(created.id())
+						.toUri())
 				.body(created);
 	}
 
@@ -181,12 +174,7 @@ public class StudyProgramController {
 							  "errorId": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d"
 							}
 							"""))),
-			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class)))
+
 	})
 	public StudyProgramDetail updateStudyProgram(
 			@PathVariable @Parameter(description = "Study program id.") long id,
@@ -209,12 +197,7 @@ public class StudyProgramController {
 			@ApiResponse(responseCode = "409", description = "Study program is already inactive (CONFLICT)",
 					content = @Content(mediaType = "application/problem+json",
 							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class)))
+
 	})
 	public StudyProgramDetail deactivateStudyProgram(
 			@PathVariable @Parameter(description = "Study program id.") long id) {
@@ -236,12 +219,7 @@ public class StudyProgramController {
 			@ApiResponse(responseCode = "409", description = "Study program is already active (CONFLICT)",
 					content = @Content(mediaType = "application/problem+json",
 							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class)))
+
 	})
 	public StudyProgramDetail activateStudyProgram(
 			@PathVariable @Parameter(description = "Study program id.") long id) {
@@ -263,12 +241,7 @@ public class StudyProgramController {
 			@ApiResponse(responseCode = "404", description = "No study program with this id (NOT_FOUND)",
 					content = @Content(mediaType = "application/problem+json",
 							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class)))
+
 	})
 	public StudyProgramCoursesResponse getProgramCourses(
 			@PathVariable @Parameter(description = "Study program id.") long id) {
@@ -311,12 +284,7 @@ public class StudyProgramController {
 							  "errorId": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d"
 							}
 							"""))),
-			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class)))
+
 	})
 	public StudyProgramCoursesResponse replaceProgramCourses(
 			@PathVariable @Parameter(description = "Study program id.") long id,

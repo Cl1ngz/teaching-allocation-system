@@ -4,12 +4,10 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,14 +32,19 @@ import pl.pb.tas.teaching_allocation_system.repositories.CourseProgramRepository
 import pl.pb.tas.teaching_allocation_system.repositories.CourseRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.OrganizationalUnitRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.StudyProgramRepository;
+import pl.pb.tas.teaching_allocation_system.services.helpers.Paging;
+import pl.pb.tas.teaching_allocation_system.services.helpers.SortParser;
+
+import static pl.pb.tas.teaching_allocation_system.services.helpers.QueryValues.blankToNull;
+import static pl.pb.tas.teaching_allocation_system.services.helpers.QueryValues.searchPattern;
 
 @Service
+@Transactional(readOnly = true)
 public class StudyProgramService {
 
-	private static final int DEFAULT_SIZE = 20;
-	private static final Set<String> SORT_FIELDS = Set.of(
-			"id", "code", "name", "level", "usosId", "active", "unitName");
-	private static final Map<String, String> SORT_PROPERTIES = Map.of(
+	private static final Sort DEFAULT_SORT = Sort.by(Sort.Order.asc("p.id"));
+	/** Sort fields of the API mapped to the query properties. */
+	private static final Map<String, String> SORT_COLUMNS = Map.of(
 			"id", "p.id",
 			"code", "p.code",
 			"name", "p.name",
@@ -66,15 +69,11 @@ public class StudyProgramService {
 
 	public PageResponse<StudyProgramListItem> getStudyPrograms(
 			Long unitId, Boolean active, String q, int page, Integer size, String[] sort) {
-		int resolvedSize = size == null ? DEFAULT_SIZE : size;
-
 		Page<StudyProgramListItem> items = programRepository.findListItems(unitId, active, searchPattern(q),
-				PageRequest.of(page, resolvedSize, resolveSort(sort)));
-		return new PageResponse<>(items.getContent(), items.getNumber(), items.getSize(),
-				items.getTotalElements(), items.getTotalPages());
+				Paging.pageRequest(page, size, SortParser.parse(sort, SORT_COLUMNS, DEFAULT_SORT)));
+		return Paging.response(items);
 	}
 
-	@Transactional(readOnly = true)
 	public StudyProgramDetail getStudyProgram(long id) {
 		return toDetail(requireProgram(id));
 	}
@@ -96,8 +95,7 @@ public class StudyProgramService {
 	public StudyProgramDetail updateStudyProgram(long id, UpdateStudyProgramRequest request) {
 		StudyProgram program = requireProgram(id);
 		if (!program.getVersion().equals(request.version())) {
-			throw new ApplicationException(ErrorCode.CONFLICT,
-					"The study program was changed by someone else. Reload it and try again.");
+			throw ApplicationException.staleVersion("study program");
 		}
 		OrganizationalUnit unit = requireActiveUnit(request.unitId());
 		assertUnique(id, request.code(), request.usosId());
@@ -114,15 +112,13 @@ public class StudyProgramService {
 	public StudyProgramDetail setActive(long id, boolean active) {
 		StudyProgram program = requireProgram(id);
 		if (program.isActive() == active) {
-			throw new ApplicationException(ErrorCode.CONFLICT,
-					"Study program " + id + " is already " + (active ? "active" : "inactive") + ".");
+			throw ApplicationException.alreadyInState("study program", active ? "active" : "inactive");
 		}
 		program.setActive(active);
 		programRepository.saveAndFlush(program);
 		return toDetail(program);
 	}
 
-	@Transactional(readOnly = true)
 	public StudyProgramCoursesResponse getProgramCourses(long id) {
 		StudyProgram program = requireProgram(id);
 		return new StudyProgramCoursesResponse(program.getVersion(),
@@ -143,16 +139,14 @@ public class StudyProgramService {
 		assertNoDuplicateCourseIds(request.courses());
 		StudyProgram program = requireProgram(id);
 		if (!program.getVersion().equals(request.version())) {
-			throw new ApplicationException(ErrorCode.CONFLICT,
-					"The study program was changed by someone else. Reload it and try again.");
+			throw ApplicationException.staleVersion("study program");
 		}
 		Map<Long, Course> courses = requireActiveCourses(request.courses());
 
 		// Compare-and-set bump: 0 rows means another change won the race
 		// after the friendly check above.
 		if (programRepository.incrementVersion(id, request.version()) == 0) {
-			throw new ApplicationException(ErrorCode.CONFLICT,
-					"The study program was changed by someone else. Reload it and try again.");
+			throw ApplicationException.staleVersion("study program");
 		}
 		courseProgramRepository.deleteByStudyProgramId(id);
 		for (ProgramCourseRequest row : request.courses()) {
@@ -171,8 +165,7 @@ public class StudyProgramService {
 
 	private StudyProgram requireProgram(long id) {
 		return programRepository.findWithUnitById(id)
-				.orElseThrow(() -> new ApplicationException(ErrorCode.NOT_FOUND,
-						"Study program " + id + " does not exist."));
+				.orElseThrow(() -> ApplicationException.notFound("study program"));
 	}
 
 	private OrganizationalUnit requireActiveUnit(Long id) {
@@ -214,16 +207,14 @@ public class StudyProgramService {
 		programRepository.findByCode(code)
 				.filter(other -> !other.getId().equals(currentId))
 				.ifPresent(other -> {
-					throw new ApplicationException(ErrorCode.CONFLICT,
-							"Study program with code " + code + " already exists.");
+					throw ApplicationException.alreadyExists("study program", "code");
 				});
 		String normalizedUsosId = blankToNull(usosId);
 		if (normalizedUsosId != null) {
 			programRepository.findByUsosId(normalizedUsosId)
 					.filter(other -> !other.getId().equals(currentId))
 					.ifPresent(other -> {
-						throw new ApplicationException(ErrorCode.CONFLICT,
-								"Study program with USOS id " + normalizedUsosId + " already exists.");
+						throw ApplicationException.alreadyExists("study program", "USOS id");
 					});
 		}
 	}
@@ -237,53 +228,5 @@ public class StudyProgramService {
 						"each course may appear at most once");
 			}
 		}
-	}
-
-	/**
-	 * Spring MVC splits comma-separated parameter values into separate array
-	 * elements, so "sort=name,asc" arrives as ["name", "asc"] (encoding the
-	 * comma does not help: it is decoded before splitting). All elements are
-	 * flattened into one token list; a token is a direction when it is
-	 * literally "asc"/"desc", otherwise the next sort field.
-	 */
-	private Sort resolveSort(String[] sort) {
-		if (sort == null || sort.length == 0) {
-			return Sort.by(Sort.Order.asc("p.id"));
-		}
-
-		String[] tokens = String.join(",", sort).split(",");
-		Sort sortResult = Sort.unsorted();
-		for (int i = 0; i < tokens.length;) {
-			String field = tokens[i].trim();
-			if (!SORT_FIELDS.contains(field)) {
-				throw ApplicationException.invalidField("sort", "SortValidColumn", "unsupported sort field");
-			}
-
-			Sort.Direction direction = Sort.Direction.ASC;
-			if (i + 1 < tokens.length) {
-				String next = tokens[i + 1].trim();
-				if (next.equalsIgnoreCase("asc") || next.equalsIgnoreCase("desc")) {
-					direction = Sort.Direction.fromString(next.toUpperCase(Locale.ROOT));
-					i++;
-				}
-			}
-			sortResult = sortResult.and(Sort.by(direction, SORT_PROPERTIES.get(field)));
-			i++;
-		}
-		return sortResult;
-	}
-
-	private static String searchPattern(String q) {
-		if (q == null || q.isBlank()) {
-			return null;
-		}
-		return "%" + q.trim().toLowerCase(Locale.ROOT) + "%";
-	}
-
-	private static String blankToNull(String value) {
-		if (value == null || value.isBlank()) {
-			return null;
-		}
-		return value.trim();
 	}
 }

@@ -51,7 +51,7 @@ class ClassGroupControllerTest {
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("{\"classTypeId\": 3, \"groupCode\": \"L1\", \"studentCount\": 24}"))
 				.andExpect(status().isCreated())
-				.andExpect(header().string("Location", "/api/v1/class-groups/11"))
+				.andExpect(header().string("Location", "http://localhost/api/v1/class-groups/11"))
 				.andExpect(jsonPath("$.groupCode").value("L1"))
 				.andExpect(jsonPath("$.classTypeCode").value("LAB"))
 				.andExpect(jsonPath("$.hours").value(30.00))
@@ -114,7 +114,7 @@ class ClassGroupControllerTest {
 	void getsOneGroup() throws Exception {
 		when(classGroupService.getGroup(11L)).thenReturn(group("L1"));
 		when(classGroupService.getGroup(12L))
-				.thenThrow(new ApplicationException(ErrorCode.NOT_FOUND, "Class group 12 does not exist."));
+				.thenThrow(ApplicationException.notFound("class group"));
 
 		mockMvc.perform(get("/api/v1/class-groups/11"))
 				.andExpect(status().isOk())

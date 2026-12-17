@@ -8,7 +8,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import pl.pb.tas.teaching_allocation_system.exceptions.ApplicationException;
-import pl.pb.tas.teaching_allocation_system.exceptions.ErrorCode;
 import pl.pb.tas.teaching_allocation_system.models.CreateEmploymentRequest;
 import pl.pb.tas.teaching_allocation_system.models.EndEmploymentRequest;
 import pl.pb.tas.teaching_allocation_system.models.TeacherEmploymentItem;
@@ -121,14 +120,12 @@ public class EmploymentService {
 
 	private Teacher requireTeacher(long id) {
 		return teacherRepository.findById(id)
-				.orElseThrow(() -> new ApplicationException(ErrorCode.NOT_FOUND,
-						"Teacher " + id + " does not exist."));
+				.orElseThrow(() -> ApplicationException.notFound("teacher"));
 	}
 
 	private Employment requireEmployment(long id) {
 		return employmentRepository.findWithDetailsById(id)
-				.orElseThrow(() -> new ApplicationException(ErrorCode.NOT_FOUND,
-						"Employment " + id + " does not exist."));
+				.orElseThrow(() -> ApplicationException.notFound("employment"));
 	}
 
 	private OrganizationalUnit requireActiveUnit(Long unitId) {
@@ -155,27 +152,20 @@ public class EmploymentService {
 		}
 	}
 
+	/**
+	 * A teacher has at most one PRIMARY employment at a time. The database checks the overlap
+	 * (existsOverlapping) and also enforces it with the exclusion constraint
+	 * ex_employments_primary_no_overlap (V12) for writes that bypass this service.
+	 */
 	private void assertNoPrimaryOverlap(Long teacherId, Long excludeId, EmploymentType type,
 			LocalDate validFrom, LocalDate validTo) {
 		if (type != EmploymentType.PRIMARY) {
 			return;
 		}
-		List<Employment> existingPrimary = employmentRepository
-				.findByTeacherIdAndEmploymentType(teacherId, EmploymentType.PRIMARY);
-		for (Employment other : existingPrimary) {
-			if (other.getId().equals(excludeId)) {
-				continue;
-			}
-			if (periodsOverlap(validFrom, validTo, other.getValidFrom(), other.getValidTo())) {
-				throw new ApplicationException(ErrorCode.CONFLICT,
-						"Teacher already has a PRIMARY employment in an overlapping period.");
-			}
+		if (employmentRepository.existsOverlapping(teacherId, EmploymentType.PRIMARY, validFrom, validTo, excludeId)) {
+			throw ApplicationException.conflict(
+					"Teacher already has a PRIMARY employment in an overlapping period.");
 		}
-	}
-
-	/** Closed/open-ended date intervals [from1, to1] and [from2, to2] overlap when neither ends before the other starts. */
-	private static boolean periodsOverlap(LocalDate from1, LocalDate to1, LocalDate from2, LocalDate to2) {
-		return (to1 == null || !to1.isBefore(from2)) && (to2 == null || !to2.isBefore(from1));
 	}
 
 	private static TeacherEmploymentItem toItem(Employment e, LocalDate today) {

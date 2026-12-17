@@ -1,6 +1,6 @@
 package pl.pb.tas.teaching_allocation_system.controllers;
 
-import java.net.URI;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -51,8 +51,8 @@ public class TeacherController {
 			description = "Returns a paginated list with the active primary employment and optional active, unitId and q filters.")
 	@ApiResponses({
 			@ApiResponse(responseCode = "200", description = "Paginated teacher list",
-					content = @Content(mediaType = "application/json",
-							schema = @Schema(implementation = PageResponse.class))),
+					useReturnTypeSchema = true,
+					content = @Content(mediaType = "application/json")),
 			@ApiResponse(responseCode = "400", description = "Invalid pagination/sorting/filter parameter or malformed request (VALIDATION_ERROR, MALFORMED_REQUEST)",
 					content = @Content(mediaType = "application/problem+json",
 							schema = @Schema(implementation = ApiErrorResponse.class),
@@ -119,36 +119,7 @@ public class TeacherController {
 									  "errorId": "c9bf9e57-1685-4c89-bafb-ff5af830be8a"
 									}
 									"""))),
-			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class),
-							examples = @ExampleObject(value = """
-									{
-									  "type": "about:blank",
-									  "title": "Service Unavailable",
-									  "status": 503,
-									  "detail": "The service is temporarily unavailable. Try again later.",
-									  "instance": "/api/v1/teachers",
-									  "code": "SERVICE_UNAVAILABLE",
-									  "timestamp": "2026-11-25T16:30:25Z",
-									  "errorId": "f47ac10b-58cc-4372-a567-0e02b2c3d479"
-									}
-									"""))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class),
-							examples = @ExampleObject(value = """
-									{
-									  "type": "about:blank",
-									  "title": "Internal Server Error",
-									  "status": 500,
-									  "detail": "An unexpected error occurred.",
-									  "instance": "/api/v1/teachers",
-									  "code": "INTERNAL_ERROR",
-									  "timestamp": "2026-11-25T16:30:30Z",
-									  "errorId": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d"
-									}
-									""")))
+
 	})
 	public ResponseEntity<PageResponse<TeacherListItem>> listTeachers(
 			@Parameter(description = "Filter by the active flag.")
@@ -160,8 +131,9 @@ public class TeacherController {
 			@RequestParam(defaultValue = "0") @Min(0) int page,
 			@RequestParam(required = false) @Min(1) @Max(100) Integer size,
 			@Parameter(
-					description = "Sort fields: id, firstName, lastName, email, active, degreeCode, unitName, positionName. Format: field or field,asc|desc.",
-					example = "lastName,asc")
+					description = "Sort fields: id, firstName, lastName, email, active, degreeCode, unitName, positionName. "
+							+ "Format: field or field:asc|desc; several fields: repeat the parameter or separate them with commas.",
+					example = "lastName:asc")
 			@RequestParam(required = false) String[] sort) {
 		return ResponseEntity.ok(teacherService.getTeachers(active, unitId, q, page, size, sort));
 	}
@@ -180,12 +152,7 @@ public class TeacherController {
 			@ApiResponse(responseCode = "404", description = "No teacher with this id (NOT_FOUND)",
 					content = @Content(mediaType = "application/problem+json",
 							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class)))
+
 	})
 	public TeacherDetail getTeacher(@PathVariable @Parameter(description = "Teacher id.") long id) {
 		return teacherService.getTeacher(id);
@@ -207,17 +174,15 @@ public class TeacherController {
 					description = "Teacher with this email (case-insensitive) or USOS id already exists (CONFLICT).",
 					content = @Content(mediaType = "application/problem+json",
 							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class)))
+
 	})
 	public ResponseEntity<TeacherDetail> createTeacher(@Valid @RequestBody CreateTeacherRequest request) {
 		TeacherDetail created = teacherService.createTeacher(request);
 		return ResponseEntity
-				.created(URI.create("/api/v1/teachers/" + created.id()))
+				.created(ServletUriComponentsBuilder.fromCurrentRequest()
+						.path("/{id}")
+						.buildAndExpand(created.id())
+						.toUri())
 				.body(created);
 	}
 
@@ -240,12 +205,7 @@ public class TeacherController {
 					description = "Teacher with this email (case-insensitive) or USOS id already exists (CONFLICT).",
 					content = @Content(mediaType = "application/problem+json",
 							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class)))
+
 	})
 	public TeacherDetail updateTeacher(
 			@PathVariable @Parameter(description = "Teacher id.") long id,
@@ -268,12 +228,7 @@ public class TeacherController {
 			@ApiResponse(responseCode = "409", description = "Teacher is already inactive (CONFLICT)",
 					content = @Content(mediaType = "application/problem+json",
 							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class)))
+
 	})
 	public TeacherDetail deactivateTeacher(@PathVariable @Parameter(description = "Teacher id.") long id) {
 		return teacherService.setActive(id, false);
@@ -294,12 +249,7 @@ public class TeacherController {
 			@ApiResponse(responseCode = "409", description = "Teacher is already active (CONFLICT)",
 					content = @Content(mediaType = "application/problem+json",
 							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class)))
+
 	})
 	public TeacherDetail activateTeacher(@PathVariable @Parameter(description = "Teacher id.") long id) {
 		return teacherService.setActive(id, true);

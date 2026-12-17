@@ -1,6 +1,6 @@
 package pl.pb.tas.teaching_allocation_system.controllers;
 
-import java.net.URI;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import java.util.List;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -31,9 +31,11 @@ import pl.pb.tas.teaching_allocation_system.models.UpdateAssignmentRequest;
 import pl.pb.tas.teaching_allocation_system.services.TeachingAssignmentService;
 
 @RestController
-@RequestMapping("/api/v1")
+@RequestMapping(ApiPaths.V1)
 @Tag(name = "Teaching assignments", description = "Teachers assigned to class groups with percentage shares")
 public class TeachingAssignmentController {
+
+	private static final String ASSIGNMENTS_PATH = "/assignments";
 
 	private static final String ASSIGNMENT_EXAMPLE = """
 			{
@@ -94,7 +96,7 @@ public class TeachingAssignmentController {
 			  "type": "about:blank",
 			  "title": "Not Found",
 			  "status": 404,
-			  "detail": "Class group 99 does not exist.",
+			  "detail": "Class group not found.",
 			  "instance": "/api/v1/class-groups/99/assignments",
 			  "code": "NOT_FOUND",
 			  "timestamp": "2026-12-07T18:00:10Z",
@@ -107,7 +109,7 @@ public class TeachingAssignmentController {
 			  "type": "about:blank",
 			  "title": "Not Found",
 			  "status": 404,
-			  "detail": "Assignment 99 does not exist.",
+			  "detail": "Assignment not found.",
 			  "instance": "/api/v1/assignments/99",
 			  "code": "NOT_FOUND",
 			  "timestamp": "2026-12-07T18:00:10Z",
@@ -120,7 +122,7 @@ public class TeachingAssignmentController {
 			  "type": "about:blank",
 			  "title": "Not Found",
 			  "status": 404,
-			  "detail": "Semester 99 does not exist.",
+			  "detail": "Semester not found.",
 			  "instance": "/api/v1/teachers/7/assignments",
 			  "code": "NOT_FOUND",
 			  "timestamp": "2026-12-07T18:00:10Z",
@@ -159,7 +161,7 @@ public class TeachingAssignmentController {
 			  "type": "about:blank",
 			  "title": "Conflict",
 			  "status": 409,
-			  "detail": "Teacher 7 is inactive and cannot be assigned.",
+			  "detail": "The teacher is inactive and cannot be assigned.",
 			  "instance": "/api/v1/class-groups/11/assignments",
 			  "code": "CONFLICT",
 			  "timestamp": "2026-12-07T18:00:20Z",
@@ -245,31 +247,6 @@ public class TeachingAssignmentController {
 			}
 			""";
 
-	private static final String SERVICE_UNAVAILABLE_EXAMPLE = """
-			{
-			  "type": "about:blank",
-			  "title": "Service Unavailable",
-			  "status": 503,
-			  "detail": "The service is temporarily unavailable. Try again later.",
-			  "instance": "/api/v1/class-groups/11/assignments",
-			  "code": "SERVICE_UNAVAILABLE",
-			  "timestamp": "2026-12-07T18:00:25Z",
-			  "errorId": "f47ac10b-58cc-4372-a567-0e02b2c3d479"
-			}
-			""";
-
-	private static final String INTERNAL_ERROR_EXAMPLE = """
-			{
-			  "type": "about:blank",
-			  "title": "Internal Server Error",
-			  "status": 500,
-			  "detail": "An unexpected error occurred.",
-			  "instance": "/api/v1/class-groups/11/assignments",
-			  "code": "INTERNAL_ERROR",
-			  "timestamp": "2026-12-07T18:00:30Z",
-			  "errorId": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d"
-			}
-			""";
 
 	private final TeachingAssignmentService assignmentService;
 
@@ -308,25 +285,23 @@ public class TeachingAssignmentController {
 									@ExampleObject(name = "Teacher already assigned", value = DUPLICATE_CONFLICT_EXAMPLE),
 									@ExampleObject(name = "Offering closed", value = CLOSED_OFFERING_CONFLICT_EXAMPLE)
 							})),
-			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class),
-							examples = @ExampleObject(value = SERVICE_UNAVAILABLE_EXAMPLE))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class),
-							examples = @ExampleObject(value = INTERNAL_ERROR_EXAMPLE)))
+
 	})
 	public ResponseEntity<AssignmentItem> createAssignment(
 			@Parameter(description = "Class group id", example = "11") @PathVariable long groupId,
 			@Valid @RequestBody CreateAssignmentRequest request) {
 		AssignmentItem created = assignmentService.createAssignment(groupId, request);
 		return ResponseEntity
-				.created(URI.create("/api/v1/assignments/" + created.id()))
+				.created(ServletUriComponentsBuilder.fromCurrentContextPath()
+						.path(ApiPaths.V1)
+						.path(ASSIGNMENTS_PATH)
+						.path("/{id}")
+						.buildAndExpand(created.id())
+						.toUri())
 				.body(created);
 	}
 
-	@GetMapping("/assignments/{id}")
+	@GetMapping(ASSIGNMENTS_PATH + "/{id}")
 	@Operation(summary = "Get an assignment")
 	@ApiResponses({
 			@ApiResponse(responseCode = "200", description = "The assignment",
@@ -337,21 +312,14 @@ public class TeachingAssignmentController {
 					content = @Content(mediaType = "application/problem+json",
 							schema = @Schema(implementation = ApiErrorResponse.class),
 							examples = @ExampleObject(value = ASSIGNMENT_NOT_FOUND_EXAMPLE))),
-			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class),
-							examples = @ExampleObject(value = SERVICE_UNAVAILABLE_EXAMPLE))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class),
-							examples = @ExampleObject(value = INTERNAL_ERROR_EXAMPLE)))
+
 	})
 	public AssignmentItem getAssignment(
 			@Parameter(description = "Assignment id", example = "15") @PathVariable long id) {
 		return assignmentService.getAssignment(id);
 	}
 
-	@PatchMapping("/assignments/{id}")
+	@PatchMapping(ASSIGNMENTS_PATH + "/{id}")
 	@Operation(summary = "Change the share of a DRAFT assignment",
 			description = "Only DRAFT assignments can be edited. version must match the current version; "
 					+ "the new share must keep the group's non-cancelled shares at most 100.")
@@ -378,14 +346,7 @@ public class TeachingAssignmentController {
 									@ExampleObject(name = "Shares above 100%", value = SHARE_LIMIT_CONFLICT_EXAMPLE),
 									@ExampleObject(name = "Offering closed", value = CLOSED_OFFERING_CONFLICT_EXAMPLE)
 							})),
-			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class),
-							examples = @ExampleObject(value = SERVICE_UNAVAILABLE_EXAMPLE))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class),
-							examples = @ExampleObject(value = INTERNAL_ERROR_EXAMPLE)))
+
 	})
 	public AssignmentItem updateAssignment(
 			@Parameter(description = "Assignment id", example = "15") @PathVariable long id,
@@ -413,14 +374,7 @@ public class TeachingAssignmentController {
 									@ExampleObject(name = "Not DRAFT", value = NOT_DRAFT_CONFLICT_EXAMPLE),
 									@ExampleObject(name = "Offering closed", value = CLOSED_OFFERING_CONFLICT_EXAMPLE)
 							})),
-			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class),
-							examples = @ExampleObject(value = SERVICE_UNAVAILABLE_EXAMPLE))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class),
-							examples = @ExampleObject(value = INTERNAL_ERROR_EXAMPLE)))
+
 	})
 	public AssignmentItem cancelAssignment(
 			@Parameter(description = "Assignment id", example = "15") @PathVariable long id) {
@@ -449,14 +403,7 @@ public class TeachingAssignmentController {
 									@ExampleObject(name = "Nothing to approve", value = NOTHING_TO_APPROVE_CONFLICT_EXAMPLE),
 									@ExampleObject(name = "Offering closed", value = CLOSED_OFFERING_CONFLICT_EXAMPLE)
 							})),
-			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class),
-							examples = @ExampleObject(value = SERVICE_UNAVAILABLE_EXAMPLE))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class),
-							examples = @ExampleObject(value = INTERNAL_ERROR_EXAMPLE)))
+
 	})
 	public List<AssignmentItem> approveGroup(
 			@Parameter(description = "Class group id", example = "11") @PathVariable long groupId) {
@@ -475,14 +422,7 @@ public class TeachingAssignmentController {
 					content = @Content(mediaType = "application/problem+json",
 							schema = @Schema(implementation = ApiErrorResponse.class),
 							examples = @ExampleObject(value = GROUP_NOT_FOUND_EXAMPLE))),
-			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class),
-							examples = @ExampleObject(value = SERVICE_UNAVAILABLE_EXAMPLE))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class),
-							examples = @ExampleObject(value = INTERNAL_ERROR_EXAMPLE)))
+
 	})
 	public List<AssignmentItem> getGroupAssignments(
 			@Parameter(description = "Class group id", example = "11") @PathVariable long groupId) {
@@ -505,14 +445,7 @@ public class TeachingAssignmentController {
 					content = @Content(mediaType = "application/problem+json",
 							schema = @Schema(implementation = ApiErrorResponse.class),
 							examples = @ExampleObject(value = TEACHER_OR_SEMESTER_NOT_FOUND_EXAMPLE))),
-			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class),
-							examples = @ExampleObject(value = SERVICE_UNAVAILABLE_EXAMPLE))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class),
-							examples = @ExampleObject(value = INTERNAL_ERROR_EXAMPLE)))
+
 	})
 	public List<AssignmentItem> getTeacherAssignments(
 			@Parameter(description = "Teacher id", example = "7") @PathVariable long teacherId,

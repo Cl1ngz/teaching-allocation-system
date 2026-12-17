@@ -11,14 +11,11 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import pl.pb.tas.teaching_allocation_system.exceptions.ApplicationException;
 import pl.pb.tas.teaching_allocation_system.exceptions.ErrorCode;
 import pl.pb.tas.teaching_allocation_system.models.PensumRecalculationResult;
 import pl.pb.tas.teaching_allocation_system.models.PensumWarning;
-import pl.pb.tas.teaching_allocation_system.models.TeacherPensumResponse;
 import pl.pb.tas.teaching_allocation_system.models.entities.AcademicDegree;
 import pl.pb.tas.teaching_allocation_system.models.entities.AcademicYear;
 import pl.pb.tas.teaching_allocation_system.models.entities.Employment;
@@ -34,6 +31,7 @@ import pl.pb.tas.teaching_allocation_system.models.enums.UnitType;
 import pl.pb.tas.teaching_allocation_system.repositories.AcademicYearRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.EmploymentRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.PensumRuleRepository;
+import pl.pb.tas.teaching_allocation_system.repositories.PensumSnapshotRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.TeacherDutyRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.TeacherPensumRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.TeacherRepository;
@@ -48,6 +46,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static pl.pb.tas.teaching_allocation_system.TestHelper.withId;
 
 class PensumServiceTest {
 
@@ -61,8 +60,10 @@ class PensumServiceTest {
 	private final PensumRuleRepository pensumRuleRepository = mock(PensumRuleRepository.class);
 	private final TeacherDutyRepository teacherDutyRepository = mock(TeacherDutyRepository.class);
 	private final TeacherPensumRepository teacherPensumRepository = mock(TeacherPensumRepository.class);
+	private final PensumSnapshotRepository pensumSnapshotRepository = mock(PensumSnapshotRepository.class);
 	private final PensumService service = new PensumService(teacherRepository, academicYearRepository,
-			employmentRepository, pensumRuleRepository, teacherDutyRepository, teacherPensumRepository, FIXED_CLOCK);
+			employmentRepository, pensumRuleRepository, teacherDutyRepository, teacherPensumRepository,
+			pensumSnapshotRepository, FIXED_CLOCK);
 
 	private final AcademicYear year = withId(
 			new AcademicYear("2026/2027", LocalDate.of(2026, 10, 1), LocalDate.of(2027, 9, 30)), YEAR_ID);
@@ -74,44 +75,9 @@ class PensumServiceTest {
 		when(academicYearRepository.findById(YEAR_ID)).thenReturn(Optional.of(year));
 		when(teacherDutyRepository.findByTeacherIdAndAcademicYearId(anyLong(), eq(YEAR_ID))).thenReturn(List.of());
 		when(teacherPensumRepository.saveAndFlush(any(TeacherPensum.class))).thenAnswer(inv -> inv.getArgument(0));
-		when(pensumRuleRepository.findInForce(eq(4L), eq(EmployeeGroup.RESEARCH_TEACHING), eq(EmploymentType.PRIMARY),
-				any(LocalDate.class))).thenReturn(Optional.of(rule("240.00")));
-	}
-
-	@Test
-	@DisplayName("First calculation inserts a snapshot with calculatedAt from the Clock")
-	void firstCalculationInsertsSnapshot() {
-		Teacher teacher = teacher(7L);
-		givenEmployments(teacher, employment(teacher, EmployeeGroup.RESEARCH_TEACHING));
-		when(teacherPensumRepository.findByTeacherIdAndAcademicYearId(7L, YEAR_ID)).thenReturn(Optional.empty());
-
-		TeacherPensumResponse response = service.recalculateTeacher(7L, YEAR_ID);
-
-		ArgumentCaptor<TeacherPensum> saved = ArgumentCaptor.forClass(TeacherPensum.class);
-		verify(teacherPensumRepository).saveAndFlush(saved.capture());
-		assertThat(saved.getValue().getBaseHours()).isEqualByComparingTo("240.00");
-		assertThat(saved.getValue().getReductionHours()).isEqualByComparingTo("0.00");
-		assertThat(saved.getValue().getCalculatedAt()).isEqualTo(NOW);
-		assertThat(response.baseHours()).isEqualByComparingTo("240.00");
-		assertThat(response.calculatedAt()).isEqualTo(NOW);
-		assertThat(response.stale()).isFalse();
-		assertThat(response.employments()).hasSize(1);
-	}
-
-	@Test
-	@DisplayName("Recalculation updates the existing snapshot and calculatedAt instead of adding a row")
-	void recalculationOverwritesExistingSnapshot() {
-		Teacher teacher = teacher(7L);
-		givenEmployments(teacher, employment(teacher, EmployeeGroup.RESEARCH_TEACHING));
-		TeacherPensum existing = new TeacherPensum(teacher, year, new BigDecimal("100.00"), BigDecimal.ZERO,
-				Instant.parse("2026-11-01T08:00:00Z"));
-		when(teacherPensumRepository.findByTeacherIdAndAcademicYearId(7L, YEAR_ID)).thenReturn(Optional.of(existing));
-
-		service.recalculateTeacher(7L, YEAR_ID);
-
-		verify(teacherPensumRepository).saveAndFlush(existing);
-		assertThat(existing.getBaseHours()).isEqualByComparingTo("240.00");
-		assertThat(existing.getCalculatedAt()).isEqualTo(NOW);
+		// Only ADIUNKT RESEARCH_TEACHING PRIMARY has a rule; the TEACHING group has none.
+		when(pensumRuleRepository.findInForceDuring(year.getStartDate(), year.getEndDate()))
+				.thenReturn(List.of(rule("240.00")));
 	}
 
 	@Test
@@ -121,12 +87,11 @@ class PensumServiceTest {
 		Teacher noRule = teacher(2L);
 		Teacher noEmployment = teacher(3L);
 		when(teacherRepository.findByActiveTrueOrderByIdAsc()).thenReturn(List.of(ok, noRule, noEmployment));
-		givenEmployments(ok, employment(ok, EmployeeGroup.RESEARCH_TEACHING));
-		// No rule is stubbed for the TEACHING group.
-		givenEmployments(noRule, employment(noRule, EmployeeGroup.TEACHING));
-		givenEmployments(noEmployment);
-		when(teacherPensumRepository.findByTeacherIdAndAcademicYearId(anyLong(), eq(YEAR_ID)))
-				.thenReturn(Optional.empty());
+		when(employmentRepository.findOverlappingForActiveTeachers(year.getStartDate(), year.getEndDate()))
+				.thenReturn(List.of(employment(ok, EmployeeGroup.RESEARCH_TEACHING),
+						employment(noRule, EmployeeGroup.TEACHING)));
+		when(teacherDutyRepository.sumReductionsByTeacher(YEAR_ID))
+				.thenReturn(List.of(reduction(1L, "30.00")));
 
 		PensumRecalculationResult result = service.recalculateYear(YEAR_ID);
 
@@ -136,6 +101,12 @@ class PensumServiceTest {
 				.containsExactly(
 						tuple(2L, PensumWarningType.NO_PENSUM_RULE),
 						tuple(3L, PensumWarningType.NO_EMPLOYMENT));
+		// All snapshots in one write with the Clock time; nothing per teacher.
+		verify(pensumSnapshotRepository).upsertAll(YEAR_ID, List.of(
+				new PensumSnapshotRepository.Row(1L, new BigDecimal("240.00"), new BigDecimal("30.00")),
+				new PensumSnapshotRepository.Row(2L, new BigDecimal("0.00"), new BigDecimal("0.00"))), NOW);
+		verify(teacherPensumRepository, never()).saveAndFlush(any(TeacherPensum.class));
+		verify(employmentRepository, never()).findOverlapping(anyLong(), any(), any());
 	}
 
 	@Test
@@ -160,20 +131,6 @@ class PensumServiceTest {
 				.isInstanceOf(ApplicationException.class)
 				.hasMessageContaining("has not been calculated")
 				.extracting("errorCode").isEqualTo(ErrorCode.NOT_FOUND);
-	}
-
-	@Test
-	@DisplayName("GET marks the snapshot as stale when the current data gives other totals")
-	void getMarksStaleSnapshot() {
-		Teacher teacher = teacher(7L);
-		givenEmployments(teacher, employment(teacher, EmployeeGroup.RESEARCH_TEACHING));
-		TeacherPensum upToDate = new TeacherPensum(teacher, year, new BigDecimal("240.00"), new BigDecimal("0.00"), NOW);
-		when(teacherPensumRepository.findByTeacherIdAndAcademicYearId(7L, YEAR_ID)).thenReturn(Optional.of(upToDate));
-
-		assertThat(service.getPensum(7L, YEAR_ID).stale()).isFalse();
-
-		upToDate.setBaseHours(new BigDecimal("200.00"));
-		assertThat(service.getPensum(7L, YEAR_ID).stale()).isTrue();
 	}
 
 	@Test
@@ -213,8 +170,18 @@ class PensumServiceTest {
 				new BigDecimal(annualHours), LocalDate.of(2024, 10, 1), null);
 	}
 
-	private static <T> T withId(T entity, Long id) {
-		ReflectionTestUtils.setField(entity, "id", id);
-		return entity;
+	private static TeacherDutyRepository.TeacherReduction reduction(Long teacherId, String hours) {
+		return new TeacherDutyRepository.TeacherReduction() {
+
+			@Override
+			public Long getTeacherId() {
+				return teacherId;
+			}
+
+			@Override
+			public BigDecimal getReductionHours() {
+				return new BigDecimal(hours);
+			}
+		};
 	}
 }

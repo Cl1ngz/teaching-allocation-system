@@ -9,14 +9,8 @@ import jakarta.persistence.PersistenceContext;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.springframework.test.context.ActiveProfiles;
-import org.springframework.transaction.annotation.Transactional;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
+import pl.pb.tas.teaching_allocation_system.IntegrationTestBase;
 import pl.pb.tas.teaching_allocation_system.models.CreateEmploymentRequest;
 import pl.pb.tas.teaching_allocation_system.models.CreateTeacherDutyRequest;
 import pl.pb.tas.teaching_allocation_system.models.CreateTeacherRequest;
@@ -38,20 +32,13 @@ import pl.pb.tas.teaching_allocation_system.repositories.OrganizationalUnitRepos
 import pl.pb.tas.teaching_allocation_system.repositories.PositionRepository;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static pl.pb.tas.teaching_allocation_system.TestHelper.flushAndClear;
 
 /**
  * Verifies V11 duty_types seed, default reductionHours and automatic pensum
  * recalculation when duties are added, updated or deleted against PostgreSQL.
  */
-@SpringBootTest
-@ActiveProfiles("dev")
-@Testcontainers(disabledWithoutDocker = true)
-@Transactional
-class TeacherDutyServiceIntegrationTest {
-
-	@Container
-	@ServiceConnection
-	static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:15-alpine");
+class TeacherDutyServiceIntegrationTest extends IntegrationTestBase {
 
 	@Autowired
 	private DictionaryService dictionaryService;
@@ -111,11 +98,11 @@ class TeacherDutyServiceIntegrationTest {
 
 		// Add duty without reductionHours -> uses default 45.00 -> effective drops to 195.00
 		TeacherDutyResponse added = teacherDutyService.createDuty(teacher.id(), new CreateTeacherDutyRequest(
-				year.getId(), headOfDept.id(), null, "Katedra"));
-		entityManager.flush();
-		entityManager.clear();
+				year.getId(), headOfDept.id(), null, "  Katedra "));
+		flushAndClear(entityManager);
 
 		assertThat(added.reductionHours()).isEqualByComparingTo("45.00");
+		assertThat(added.note()).isEqualTo("Katedra");
 		TeacherPensumResponse afterAdd = pensumService.getPensum(teacher.id(), year.getId());
 		assertThat(afterAdd.stale()).isFalse();
 		assertThat(afterAdd.reductionHours()).isEqualByComparingTo("45.00");
@@ -124,16 +111,14 @@ class TeacherDutyServiceIntegrationTest {
 		// Update duty to 60.00 -> effective drops to 180.00
 		teacherDutyService.updateDuty(added.id(), new UpdateTeacherDutyRequest(
 				year.getId(), headOfDept.id(), new BigDecimal("60.00"), "Updated"));
-		entityManager.flush();
-		entityManager.clear();
+		flushAndClear(entityManager);
 
 		TeacherPensumResponse afterUpdate = pensumService.getPensum(teacher.id(), year.getId());
 		assertThat(afterUpdate.effectiveHours()).isEqualByComparingTo("180.00");
 
 		// Delete duty -> effective returns to 240.00
 		teacherDutyService.deleteDuty(added.id());
-		entityManager.flush();
-		entityManager.clear();
+		flushAndClear(entityManager);
 
 		TeacherPensumResponse afterDelete = pensumService.getPensum(teacher.id(), year.getId());
 		assertThat(afterDelete.reductionHours()).isEqualByComparingTo("0.00");

@@ -109,7 +109,7 @@ class CourseControllerTest {
 		when(courseService.getCourses(isNull(), isNull(), isNull(), isNull(), eq(0), isNull(), any(String[].class)))
 				.thenReturn(new PageResponse<>(List.of(), 0, 20, 0, 0));
 
-		mockMvc.perform(get("/api/v1/courses").param("sort", "name,asc"))
+		mockMvc.perform(get("/api/v1/courses").param("sort", "name:asc"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.content").isEmpty());
 	}
@@ -142,12 +142,12 @@ class CourseControllerTest {
 	@Test
 	void missingCourseIsAProblemResponse() throws Exception {
 		when(courseService.getCourse(999L))
-				.thenThrow(new ApplicationException(ErrorCode.NOT_FOUND, "Course 999 does not exist."));
+				.thenThrow(ApplicationException.notFound("course"));
 
 		mockMvc.perform(get("/api/v1/courses/999"))
 				.andExpect(status().isNotFound())
 				.andExpect(jsonPath("$.code").value("NOT_FOUND"))
-				.andExpect(jsonPath("$.detail").value("Course 999 does not exist."))
+				.andExpect(jsonPath("$.detail").value("Course not found."))
 				.andExpect(jsonPath("$.errorId").isNotEmpty())
 				.andExpect(jsonPath("$.timestamp").isNotEmpty());
 	}
@@ -160,7 +160,7 @@ class CourseControllerTest {
 						.contentType(MediaType.APPLICATION_JSON)
 						.content(CREATE_BODY))
 				.andExpect(status().isCreated())
-				.andExpect(header().string("Location", "/api/v1/courses/7"))
+				.andExpect(header().string("Location", "http://localhost/api/v1/courses/7"))
 				.andExpect(jsonPath("$.id").value(7));
 	}
 

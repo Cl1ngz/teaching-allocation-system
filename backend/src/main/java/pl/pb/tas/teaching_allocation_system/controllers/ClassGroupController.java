@@ -1,6 +1,6 @@
 package pl.pb.tas.teaching_allocation_system.controllers;
 
-import java.net.URI;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
@@ -34,10 +34,12 @@ import pl.pb.tas.teaching_allocation_system.models.UpdateClassGroupRequest;
 import pl.pb.tas.teaching_allocation_system.services.ClassGroupService;
 
 @RestController
-@RequestMapping("/api/v1")
+@RequestMapping(ApiPaths.V1)
 @Validated
 @Tag(name = "Class groups", description = "Groups of an offered course and their assignment cover")
 public class ClassGroupController {
+
+	private static final String CLASS_GROUPS_PATH = "/class-groups";
 
 	private static final String GROUP_EXAMPLE = """
 			{
@@ -94,19 +96,18 @@ public class ClassGroupController {
 									  "errorId": "c9bf9e57-168c-4c89-bafb-ff5af830be8a"
 									}
 									"""))),
-			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class)))
 	})
 	public ResponseEntity<ClassGroupListItem> createGroup(
 			@Parameter(description = "Offering id.") @PathVariable long id,
 			@Valid @RequestBody CreateClassGroupRequest request) {
 		ClassGroupListItem created = classGroupService.createGroup(id, request);
 		return ResponseEntity
-				.created(URI.create("/api/v1/class-groups/" + created.id()))
+				.created(ServletUriComponentsBuilder.fromCurrentContextPath()
+						.path(ApiPaths.V1)
+						.path(CLASS_GROUPS_PATH)
+						.path("/{id}")
+						.buildAndExpand(created.id())
+						.toUri())
 				.body(created);
 	}
 
@@ -133,12 +134,7 @@ public class ClassGroupController {
 					description = "The offering is closed or a generated code already exists (CONFLICT)",
 					content = @Content(mediaType = "application/problem+json",
 							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class)))
+
 	})
 	public List<ClassGroupListItem> generateGroups(
 			@Parameter(description = "Offering id.") @PathVariable long id,
@@ -159,19 +155,14 @@ public class ClassGroupController {
 			@ApiResponse(responseCode = "404", description = "No offering with this id (NOT_FOUND)",
 					content = @Content(mediaType = "application/problem+json",
 							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class)))
+
 	})
 	public List<ClassGroupListItem> getGroups(
 			@Parameter(description = "Offering id.") @PathVariable long id) {
 		return classGroupService.getGroups(id);
 	}
 
-	@GetMapping("/class-groups/{id}")
+	@GetMapping(CLASS_GROUPS_PATH + "/{id}")
 	@Operation(summary = "Group details",
 			description = "One group with its class type, the summed DRAFT and APPROVED assignment shares "
 					+ "and the unallocated hours, the same data as one item of the offering's group list. "
@@ -187,18 +178,13 @@ public class ClassGroupController {
 			@ApiResponse(responseCode = "404", description = "No group with this id (NOT_FOUND)",
 					content = @Content(mediaType = "application/problem+json",
 							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class)))
+
 	})
 	public ClassGroupListItem getGroup(@Parameter(description = "Class group id.") @PathVariable long id) {
 		return classGroupService.getGroup(id);
 	}
 
-	@PutMapping("/class-groups/{id}")
+	@PutMapping(CLASS_GROUPS_PATH + "/{id}")
 	@Operation(summary = "Edit a group",
 			description = "Changes the hours and the student count. The version must match the group's "
 					+ "current version, otherwise the request is rejected as stale.")
@@ -229,12 +215,7 @@ public class ClassGroupController {
 									  "errorId": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d"
 									}
 									"""))),
-			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class)))
+
 	})
 	public ClassGroupListItem updateGroup(
 			@Parameter(description = "Class group id.") @PathVariable long id,

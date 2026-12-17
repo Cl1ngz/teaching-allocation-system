@@ -136,32 +136,6 @@ public class AcademicYearController {
             }
             """;
 
-    private static final String SERVICE_UNAVAILABLE_EXAMPLE = """
-            {
-              "type": "about:blank",
-              "title": "Service Unavailable",
-              "status": 503,
-              "detail": "The service is temporarily unavailable. Try again later.",
-              "instance": "/api/v1/academic-years",
-              "code": "SERVICE_UNAVAILABLE",
-              "timestamp": "2026-11-25T16:30:25Z",
-              "errorId": "f47ac10b-58cc-4372-a567-0e02b2c3d479"
-            }
-            """;
-
-    private static final String INTERNAL_ERROR_EXAMPLE = """
-            {
-              "type": "about:blank",
-              "title": "Internal Server Error",
-              "status": 500,
-              "detail": "An unexpected error occurred.",
-              "instance": "/api/v1/academic-years",
-              "code": "INTERNAL_ERROR",
-              "timestamp": "2026-11-25T16:30:30Z",
-              "errorId": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d"
-            }
-            """;
-
     private final AcademicYearService academicYearService;
 
     public AcademicYearController(AcademicYearService academicYearService) {
@@ -177,14 +151,6 @@ public class AcademicYearController {
                     content = @Content(mediaType = "application/json",
                             array = @ArraySchema(schema = @Schema(implementation = AcademicYearResponse.class)),
                             examples = @ExampleObject(value = "[" + YEAR_EXAMPLE + "]"))),
-            @ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-                    content = @Content(mediaType = "application/problem+json",
-                            schema = @Schema(implementation = ApiErrorResponse.class),
-                            examples = @ExampleObject(value = SERVICE_UNAVAILABLE_EXAMPLE))),
-            @ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-                    content = @Content(mediaType = "application/problem+json",
-                            schema = @Schema(implementation = ApiErrorResponse.class),
-                            examples = @ExampleObject(value = INTERNAL_ERROR_EXAMPLE)))
     })
     public List<AcademicYearResponse> getAcademicYears() {
         return academicYearService.getAcademicYears();
@@ -203,14 +169,7 @@ public class AcademicYearController {
                     content = @Content(mediaType = "application/problem+json",
                             schema = @Schema(implementation = ApiErrorResponse.class),
                             examples = @ExampleObject(value = NO_CURRENT_YEAR_EXAMPLE))),
-            @ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-                    content = @Content(mediaType = "application/problem+json",
-                            schema = @Schema(implementation = ApiErrorResponse.class),
-                            examples = @ExampleObject(value = SERVICE_UNAVAILABLE_EXAMPLE))),
-            @ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-                    content = @Content(mediaType = "application/problem+json",
-                            schema = @Schema(implementation = ApiErrorResponse.class),
-                            examples = @ExampleObject(value = INTERNAL_ERROR_EXAMPLE)))
+
     })
     public AcademicYearResponse getCurrentAcademicYear() {
         return academicYearService.getCurrentAcademicYear();
@@ -236,14 +195,7 @@ public class AcademicYearController {
                     content = @Content(mediaType = "application/problem+json",
                             schema = @Schema(implementation = ApiErrorResponse.class),
                             examples = @ExampleObject(value = YEAR_CONFLICT_EXAMPLE))),
-            @ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-                    content = @Content(mediaType = "application/problem+json",
-                            schema = @Schema(implementation = ApiErrorResponse.class),
-                            examples = @ExampleObject(value = SERVICE_UNAVAILABLE_EXAMPLE))),
-            @ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-                    content = @Content(mediaType = "application/problem+json",
-                            schema = @Schema(implementation = ApiErrorResponse.class),
-                            examples = @ExampleObject(value = INTERNAL_ERROR_EXAMPLE)))
+
     })
     public AcademicYearResponse createAcademicYear(@Valid @RequestBody AcademicYearRequest request) {
         return academicYearService.createAcademicYear(request);
@@ -273,14 +225,7 @@ public class AcademicYearController {
                     content = @Content(mediaType = "application/problem+json",
                             schema = @Schema(implementation = ApiErrorResponse.class),
                             examples = @ExampleObject(value = SEMESTER_CONFLICT_EXAMPLE))),
-            @ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-                    content = @Content(mediaType = "application/problem+json",
-                            schema = @Schema(implementation = ApiErrorResponse.class),
-                            examples = @ExampleObject(value = SERVICE_UNAVAILABLE_EXAMPLE))),
-            @ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-                    content = @Content(mediaType = "application/problem+json",
-                            schema = @Schema(implementation = ApiErrorResponse.class),
-                            examples = @ExampleObject(value = INTERNAL_ERROR_EXAMPLE)))
+
     })
     public SemesterResponse addSemester(
             @Parameter(description = "Academic year id", example = "1") @PathVariable Long id,

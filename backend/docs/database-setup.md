@@ -154,19 +154,19 @@ cd backend
 Połączenie działa poprawnie, jeśli:
 
 1. Aplikacja startuje bez błędów, a w logach nie ma wyjątków związanych z `HikariPool` ani `PSQLException`. Przy pierwszym starcie na pustej bazie Flyway tworzy schemat (wpisy `Migrating schema "public" to version ...`).
-2. Endpoint health zwraca status `UP`:
+2. Endpoint health zwraca status `UP` (HTTP `200 OK`):
 
 ```powershell
-curl http://localhost:8080/actuator/health
+curl http://localhost:8080/api/v1/health
 ```
 
 Oczekiwana odpowiedź:
 
 ```json
-{"status":"UP"}
+{"status":"UP","timestamp":"2026-11-25T16:30:00Z"}
 ```
 
-Gdy baza przestanie odpowiadać po starcie aplikacji, status zmieni się na `DOWN`. Endpoint `/actuator/health` odzwierciedla realny stan połączenia z bazą, w przeciwieństwie do `/api/v1/health`, który nie sprawdza bazy. Przy błędnych danych dostępowych aplikacja nie uruchomi się w ogóle (Hibernate łączy się z bazą już przy starcie).
+Gdy baza przestanie odpowiadać po starcie aplikacji, endpoint zwróci HTTP `503 Service Unavailable` ze statusem `DOWN`. `/api/v1/health` korzysta z mechanizmu Spring Boot Actuator (tak jak `/actuator/health`), więc odzwierciedla realny stan serwisu i połączenia z bazą. Przy błędnych danych dostępowych aplikacja nie uruchomi się w ogóle (Hibernate łączy się z bazą już przy starcie).
 
 ## 7. Docker Compose a lokalny PostgreSQL
 
@@ -174,9 +174,9 @@ Gdy baza przestanie odpowiadać po starcie aplikacji, status zmieni się na `DOW
 
 ## 8. Testy automatyczne
 
-Test `contextLoads` korzysta z profilu `test`, w którym konfiguracja bazy i migracje Flyway są wyłączone, więc `.\mvnw.cmd test` (w bashu `./mvnw test`) nie wymaga uruchomionego PostgreSQL. Testy integracyjne z bazą są przedmiotem zadania SF-12.
+`.\mvnw.cmd test` (w bashu `./mvnw test`) nie wymaga uruchomionego PostgreSQL: testy jednostkowe i testy kontrolerów (`@WebMvcTest`) nie używają bazy.
 
-Testy repozytoriów (np. `TeacherRepositoryTest`) działają na prawdziwym PostgreSQL: Testcontainers uruchamia na czas testów pustą bazę w kontenerze, Flyway wykonuje na niej migracje, a Hibernate sprawdza zgodność encji ze schematem. Wymagają działającego Docker Desktop; bez Dockera są pomijane, a pozostałe testy działają dalej.
+Testy repozytoriów (np. `TeacherRepositoryTest`) działają na prawdziwym PostgreSQL: Testcontainers uruchamia na czas testów pustą bazę w kontenerze, Flyway wykonuje na niej migracje, a Hibernate sprawdza zgodność encji ze schematem. Dotyczy to także testów serwisów z sufiksem `IntegrationTest`. Wymagają działającego Docker Desktop (bez niego testy integracyjne kończą się błędem).
 
 ## 9. Rozwiązywanie problemów
 
@@ -189,7 +189,7 @@ Testy repozytoriów (np. `TeacherRepositoryTest`) działają na prawdziwym Postg
 | `password authentication failed for user "tas_user"` | Złe hasło | Ustaw to samo hasło w bazie i w `SPRING_DATASOURCE_PASSWORD` (`ALTER USER tas_user WITH PASSWORD '...';`) |
 | `database "tas_db" does not exist` | Baza nie została utworzona | Wykonaj kroki z sekcji 3 |
 | `.env` jest ignorowany | Backend uruchomiony z innego katalogu niż `backend/` lub katalog główny repozytorium | Uruchom z `backend/` albo z katalogu głównego repozytorium, albo ustaw zmienne w sesji/IDE |
-| `/actuator/health` zwraca `DOWN` | Brak połączenia z bazą | Sprawdź logi aplikacji i parametry z sekcji 4 |
+| `/api/v1/health` lub `/actuator/health` zwraca `DOWN` | Brak połączenia z bazą | Sprawdź logi aplikacji i parametry z sekcji 4 |
 | `docker compose up`: port 5432 zajęty | Lokalny PostgreSQL działa na tym samym porcie | Zobacz sekcję 7 |
 | `psql` nie jest rozpoznawane | Brak w `PATH` | Dodaj `C:\Program Files\PostgreSQL\<wersja>\bin` do `PATH` |
 

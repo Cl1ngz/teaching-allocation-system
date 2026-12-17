@@ -1,10 +1,8 @@
 package pl.pb.tas.teaching_allocation_system.services;
 
 import java.math.BigDecimal;
-import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneOffset;
 import java.util.List;
 
 import jakarta.persistence.EntityManager;
@@ -14,16 +12,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Primary;
-import org.springframework.transaction.annotation.Transactional;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
+import pl.pb.tas.teaching_allocation_system.IntegrationTestBase;
 import pl.pb.tas.teaching_allocation_system.models.PageResponse;
 import pl.pb.tas.teaching_allocation_system.models.TeacherWorkloadListItem;
 import pl.pb.tas.teaching_allocation_system.models.TeacherWorkloadResponse;
@@ -63,31 +53,13 @@ import pl.pb.tas.teaching_allocation_system.repositories.TeacherRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.TeachingAssignmentRepository;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static pl.pb.tas.teaching_allocation_system.TestHelper.flushAndClear;
 
 /**
  * Workload against real PostgreSQL: the aggregating list query (WorkloadRepository) and
- * the per-teacher view must give the same numbers. Own academic year 2038/2039 and own
- * unit; the list is always filtered by that unit, so the dev sample data does not change
- * the results. Requires Docker; without it the class is skipped.
+ * the per-teacher view must give the same numbers. Requires Docker. Each test is rolled back.
  */
-@SpringBootTest
-@Testcontainers(disabledWithoutDocker = true)
-@Transactional
-class WorkloadServiceIntegrationTest {
-
-	@Container
-	@ServiceConnection
-	static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:15-alpine");
-
-	@TestConfiguration
-	static class FixedClockConfig {
-
-		@Bean
-		@Primary
-		Clock fixedClock() {
-			return Clock.fixed(Instant.parse("2038-11-02T10:00:00Z"), ZoneOffset.UTC);
-		}
-	}
+class WorkloadServiceIntegrationTest extends IntegrationTestBase {
 
 	@Autowired private WorkloadService workloadService;
 	@Autowired private AcademicDegreeRepository degreeRepository;
@@ -124,6 +96,7 @@ class WorkloadServiceIntegrationTest {
 	 */
 	@BeforeEach
 	void setUp() {
+		setNow(Instant.parse("2038-11-02T10:00:00Z"));
 		AcademicDegree doctor = degreeRepository.findByCode("DR").orElseThrow();
 		Position adjunct = positionRepository.findByCode("ADIUNKT").orElseThrow();
 		unit = unitRepository.save(new OrganizationalUnit(UnitType.FACULTY, "Wydzial SF-44", null));
@@ -157,7 +130,7 @@ class WorkloadServiceIntegrationTest {
 		pensum(anna, "30.00");
 		pensum(bartosz, "40.00");
 		pensum(celina, "240.00");
-		flushAndClear();
+		flushAndClear(entityManager);
 	}
 
 	@Test
@@ -226,7 +199,7 @@ class WorkloadServiceIntegrationTest {
 	void weightChange() {
 		ClassType lecture = classTypeRepository.findById(lectureType.getId()).orElseThrow();
 		lecture.setHourWeight(new BigDecimal("1.50"));
-		flushAndClear();
+		flushAndClear(entityManager);
 
 		TeacherWorkloadResponse detail = workloadService.getTeacherWorkload(anna.getId(), year.getId());
 		TeacherWorkloadListItem row = list(null, null, 0, 20).content().getFirst();
@@ -275,10 +248,5 @@ class WorkloadServiceIntegrationTest {
 	private void pensum(Teacher teacher, String effective) {
 		pensumRepository.save(new TeacherPensum(teacher, year, new BigDecimal(effective), BigDecimal.ZERO,
 				Instant.parse("2038-10-15T10:00:00Z")));
-	}
-
-	private void flushAndClear() {
-		entityManager.flush();
-		entityManager.clear();
 	}
 }

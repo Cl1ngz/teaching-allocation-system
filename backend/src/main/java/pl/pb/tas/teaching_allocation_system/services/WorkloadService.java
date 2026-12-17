@@ -4,7 +4,6 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
@@ -12,7 +11,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import pl.pb.tas.teaching_allocation_system.exceptions.ApplicationException;
-import pl.pb.tas.teaching_allocation_system.exceptions.ErrorCode;
 import pl.pb.tas.teaching_allocation_system.models.PageResponse;
 import pl.pb.tas.teaching_allocation_system.models.TeacherWorkloadListItem;
 import pl.pb.tas.teaching_allocation_system.models.TeacherWorkloadResponse;
@@ -35,9 +33,10 @@ import pl.pb.tas.teaching_allocation_system.repositories.EmploymentRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.TeacherPensumRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.TeacherRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.TeachingAssignmentRepository;
-import pl.pb.tas.teaching_allocation_system.repositories.WorkloadRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.WorkloadRepository.VariantSums;
 import pl.pb.tas.teaching_allocation_system.repositories.WorkloadRepository.WorkloadRow;
+import pl.pb.tas.teaching_allocation_system.repositories.WorkloadRepository;
+import pl.pb.tas.teaching_allocation_system.services.helpers.Paging;
 
 /**
  * Teaching workload compared with the effective pensum (SF-44). Nothing is stored: sums and
@@ -47,9 +46,6 @@ import pl.pb.tas.teaching_allocation_system.repositories.WorkloadRepository.Work
 @Service
 @Transactional(readOnly = true)
 public class WorkloadService {
-
-	static final int DEFAULT_SIZE = 20;
-	static final int MAX_SIZE = 100;
 
 	private final TeacherRepository teacherRepository;
 	private final AcademicYearRepository academicYearRepository;
@@ -78,8 +74,7 @@ public class WorkloadService {
 	/** Workload of one teacher with the assignments it comes from. */
 	public TeacherWorkloadResponse getTeacherWorkload(long teacherId, long academicYearId) {
 		Teacher teacher = teacherRepository.findById(teacherId)
-				.orElseThrow(() -> new ApplicationException(ErrorCode.NOT_FOUND,
-						"Teacher " + teacherId + " does not exist."));
+				.orElseThrow(() -> ApplicationException.notFound("teacher"));
 		AcademicYear year = requireYear(academicYearId);
 
 		List<TeachingAssignment> assignments = assignmentRepository
@@ -115,13 +110,7 @@ public class WorkloadService {
 	public PageResponse<TeacherWorkloadListItem> getYearWorkloads(long academicYearId, Long unitId,
 			WorkloadStatus status, WorkloadVariant variant, int page, Integer size) {
 		requireYear(academicYearId);
-		if (page < 0) {
-			throw ApplicationException.invalidField("page", "Min", "page must be greater than or equal to 0");
-		}
-		int resolvedSize = size == null ? DEFAULT_SIZE : size;
-		if (resolvedSize < 1 || resolvedSize > MAX_SIZE) {
-			throw ApplicationException.invalidField("size", "Range", "size must be between 1 and " + MAX_SIZE);
-		}
+		int resolvedSize = Paging.resolveSize(page, size);
 		WorkloadVariant resolvedVariant = variant == null ? WorkloadVariant.PLANNED : variant;
 
 		WorkloadRepository.WorkloadPage result = workloadRepository.findWorkloads(
@@ -134,16 +123,13 @@ public class WorkloadService {
 
 	/** Unit of the PRIMARY employment in force on the day (the oldest one if data overlaps). */
 	private Optional<OrganizationalUnit> currentPrimaryUnit(long teacherId, LocalDate today) {
-		return employmentRepository.findByTeacherIdAndEmploymentType(teacherId, EmploymentType.PRIMARY).stream()
-				.filter(e -> e.isActiveOn(today))
-				.min(Comparator.comparing(Employment::getId))
+		return employmentRepository.findActiveOn(teacherId, EmploymentType.PRIMARY, today)
 				.map(Employment::getUnit);
 	}
 
 	private AcademicYear requireYear(long id) {
 		return academicYearRepository.findById(id)
-				.orElseThrow(() -> new ApplicationException(ErrorCode.NOT_FOUND,
-						"Academic year " + id + " does not exist."));
+				.orElseThrow(() -> ApplicationException.notFound("academic year"));
 	}
 
 	private static WorkloadCalculator.Entry toEntry(TeachingAssignment a) {

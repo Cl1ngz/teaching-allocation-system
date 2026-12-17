@@ -1,0 +1,11 @@
+{
+    "plugins": ["typescript", "unicorn", "oxc", "vue", "import", "promise"],
+    "categories": {
+        "correctness": "error",
+        "suspicious": "warn"
+    },
+    "rules": {
+        "import/no-unassigned-import": ["warn", { "allow": ["**/*.css"] }]
+    },
+    "ignorePatterns": ["typed-router.d.ts"]
+}

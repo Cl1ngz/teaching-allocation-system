@@ -13,7 +13,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import pl.pb.tas.teaching_allocation_system.exceptions.ApplicationException;
-import pl.pb.tas.teaching_allocation_system.exceptions.ErrorCode;
 import pl.pb.tas.teaching_allocation_system.models.CreateOrganizationalUnitRequest;
 import pl.pb.tas.teaching_allocation_system.models.OrganizationalUnitDetail;
 import pl.pb.tas.teaching_allocation_system.models.OrganizationalUnitNode;
@@ -23,6 +22,8 @@ import pl.pb.tas.teaching_allocation_system.models.entities.OrganizationalUnit;
 import pl.pb.tas.teaching_allocation_system.models.enums.UnitType;
 import pl.pb.tas.teaching_allocation_system.repositories.EmploymentRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.OrganizationalUnitRepository;
+
+import static pl.pb.tas.teaching_allocation_system.services.helpers.QueryValues.blankToNull;
 
 /**
  * Management of the organizational hierarchy: faculty -> department -> division.
@@ -48,11 +49,7 @@ public class OrganizationalUnitService {
     public List<OrganizationalUnitNode> getUnits(String view, UnitType type, Boolean active) {
         boolean treeView = parseView(view);
 
-        List<OrganizationalUnit> allUnits = unitRepository.findAllWithParentOrderByNameAsc();
-        List<OrganizationalUnit> filtered = allUnits.stream()
-                .filter(u -> type == null || u.getUnitType() == type)
-                .filter(u -> active == null || u.isActive() == active)
-                .toList();
+        List<OrganizationalUnit> filtered = unitRepository.findAllWithParent(type, active);
 
         if (!treeView) {
             return filtered.stream()
@@ -94,14 +91,14 @@ public class OrganizationalUnitService {
 
         UnitType targetType = request.unitType() == null ? unit.getUnitType() : request.unitType();
         if (targetType != unit.getUnitType() && unitRepository.existsByParentId(id)) {
-            throw new ApplicationException(ErrorCode.CONFLICT,
+            throw ApplicationException.conflict(
                     "Cannot change the type of an organizational unit that has child units.");
         }
 
         OrganizationalUnit newParent = null;
         if (request.parentId() != null) {
             if (request.parentId().equals(id)) {
-                throw new ApplicationException(ErrorCode.CONFLICT,
+                throw ApplicationException.conflict(
                         "An organizational unit cannot be its own parent.");
             }
             newParent = requireParent(request.parentId());
@@ -132,16 +129,15 @@ public class OrganizationalUnitService {
     public OrganizationalUnitDetail deactivateUnit(Long id) {
         OrganizationalUnit unit = requireUnit(id);
         if (!unit.isActive()) {
-            throw new ApplicationException(ErrorCode.CONFLICT,
-                    "Organizational unit " + id + " is already inactive.");
+            throw ApplicationException.alreadyInState("organizational unit", "inactive");
         }
         if (unitRepository.existsByParentIdAndActiveTrue(id)) {
-            throw new ApplicationException(ErrorCode.CONFLICT,
+            throw ApplicationException.conflict(
                     "Cannot deactivate an organizational unit that has active child units.");
         }
         long currentEmployments = employmentRepository.countActiveByUnitIdOn(id, LocalDate.now(clock));
         if (currentEmployments > 0) {
-            throw new ApplicationException(ErrorCode.CONFLICT,
+            throw ApplicationException.conflict(
                     "Cannot deactivate an organizational unit that has current employments.");
         }
 
@@ -154,11 +150,10 @@ public class OrganizationalUnitService {
     public OrganizationalUnitDetail activateUnit(Long id) {
         OrganizationalUnit unit = requireUnit(id);
         if (unit.isActive()) {
-            throw new ApplicationException(ErrorCode.CONFLICT,
-                    "Organizational unit " + id + " is already active.");
+            throw ApplicationException.alreadyInState("organizational unit", "active");
         }
         if (unit.getParent() != null && !unit.getParent().isActive()) {
-            throw new ApplicationException(ErrorCode.CONFLICT,
+            throw ApplicationException.conflict(
                     "Cannot activate an organizational unit whose parent unit is inactive.");
         }
 
@@ -169,8 +164,7 @@ public class OrganizationalUnitService {
 
     private OrganizationalUnit requireUnit(Long id) {
         return unitRepository.findWithParentById(id)
-                .orElseThrow(() -> new ApplicationException(ErrorCode.NOT_FOUND,
-                        "Organizational unit " + id + " does not exist."));
+                .orElseThrow(() -> ApplicationException.notFound("organizational unit"));
     }
 
     private OrganizationalUnit requireParent(Long parentId) {
@@ -184,7 +178,7 @@ public class OrganizationalUnitService {
         OrganizationalUnit cursor = candidateParent;
         while (cursor != null) {
             if (cursor.getId().equals(movingUnit.getId())) {
-                throw new ApplicationException(ErrorCode.CONFLICT,
+                throw ApplicationException.conflict(
                         "Moving this unit under the selected parent would create a cycle.");
             }
             if (!visited.add(cursor.getId())) {
@@ -226,8 +220,7 @@ public class OrganizationalUnitService {
         unitRepository.findByUsosId(normalizedUsosId)
                 .filter(other -> !other.getId().equals(currentId))
                 .ifPresent(other -> {
-                    throw new ApplicationException(ErrorCode.CONFLICT,
-                            "Organizational unit with USOS id " + normalizedUsosId + " already exists.");
+                    throw ApplicationException.alreadyExists("organizational unit", "USOS id");
                 });
     }
 
@@ -321,12 +314,5 @@ public class OrganizationalUnitService {
 
     private static Long parentIdOf(OrganizationalUnit unit) {
         return unit.getParent() == null ? null : unit.getParent().getId();
-    }
-
-    private static String blankToNull(String value) {
-        if (value == null || value.isBlank()) {
-            return null;
-        }
-        return value.trim();
     }
 }

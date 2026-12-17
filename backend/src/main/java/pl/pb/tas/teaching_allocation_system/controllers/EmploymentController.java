@@ -1,6 +1,6 @@
 package pl.pb.tas.teaching_allocation_system.controllers;
 
-import java.net.URI;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import java.util.List;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -30,9 +30,11 @@ import pl.pb.tas.teaching_allocation_system.models.UpdateEmploymentRequest;
 import pl.pb.tas.teaching_allocation_system.services.EmploymentService;
 
 @RestController
-@RequestMapping("/api/v1")
+@RequestMapping(ApiPaths.V1)
 @Tag(name = "Employments", description = "Teacher employment history")
 public class EmploymentController {
+
+	private static final String EMPLOYMENTS_PATH = "/employments";
 
 	private final EmploymentService employmentService;
 
@@ -54,12 +56,6 @@ public class EmploymentController {
 			@ApiResponse(responseCode = "404", description = "Teacher does not exist (NOT_FOUND)",
 					content = @Content(mediaType = "application/problem+json",
 							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class)))
 	})
 	public List<TeacherEmploymentItem> listTeacherEmployments(
 			@PathVariable @Parameter(description = "Teacher id.") long teacherId) {
@@ -84,23 +80,23 @@ public class EmploymentController {
 			@ApiResponse(responseCode = "409", description = "Overlapping PRIMARY employment (CONFLICT)",
 					content = @Content(mediaType = "application/problem+json",
 							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class)))
+
 	})
 	public ResponseEntity<TeacherEmploymentItem> createEmployment(
 			@PathVariable @Parameter(description = "Teacher id.") long teacherId,
 			@Valid @RequestBody CreateEmploymentRequest request) {
 		TeacherEmploymentItem created = employmentService.createEmployment(teacherId, request);
 		return ResponseEntity
-				.created(URI.create("/api/v1/employments/" + created.id()))
+				.created(ServletUriComponentsBuilder.fromCurrentContextPath()
+						.path(ApiPaths.V1)
+						.path(EMPLOYMENTS_PATH)
+						.path("/{id}")
+						.buildAndExpand(created.id())
+						.toUri())
 				.body(created);
 	}
 	
-	@GetMapping("/employments/{id}")
+	@GetMapping(EMPLOYMENTS_PATH + "/{id}")
 	@Operation(
 			summary = "Employment details",
 			description = "Returns a single employment record with unit and position.")
@@ -114,19 +110,14 @@ public class EmploymentController {
 			@ApiResponse(responseCode = "404", description = "Employment does not exist (NOT_FOUND)",
 					content = @Content(mediaType = "application/problem+json",
 							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class)))
+
 	})
 	public TeacherEmploymentItem getEmployment(
 			@PathVariable @Parameter(description = "Employment id.") long id) {
 		return employmentService.getEmployment(id);
 	}
 
-	@PutMapping("/employments/{id}")
+	@PutMapping(EMPLOYMENTS_PATH + "/{id}")
 	@Operation(
 			summary = "Update an employment",
 			description = "Updates unit, position, staff group, employment type, FTE and validity dates.")
@@ -144,12 +135,7 @@ public class EmploymentController {
 			@ApiResponse(responseCode = "409", description = "Overlapping PRIMARY employment (CONFLICT)",
 					content = @Content(mediaType = "application/problem+json",
 							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class)))
+
 	})
 	public TeacherEmploymentItem updateEmployment(
 			@PathVariable @Parameter(description = "Employment id.") long id,
@@ -174,12 +160,7 @@ public class EmploymentController {
 			@ApiResponse(responseCode = "409", description = "Overlapping PRIMARY employment (CONFLICT)",
 					content = @Content(mediaType = "application/problem+json",
 							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "503", description = "Database unavailable (SERVICE_UNAVAILABLE)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error (INTERNAL_ERROR)",
-					content = @Content(mediaType = "application/problem+json",
-							schema = @Schema(implementation = ApiErrorResponse.class)))
+
 	})
 	public TeacherEmploymentItem endEmployment(
 			@PathVariable @Parameter(description = "Employment id.") long id,

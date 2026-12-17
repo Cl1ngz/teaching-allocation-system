@@ -22,6 +22,7 @@ import pl.pb.tas.teaching_allocation_system.models.entities.Semester;
 import pl.pb.tas.teaching_allocation_system.models.enums.Term;
 import pl.pb.tas.teaching_allocation_system.repositories.AcademicYearRepository;
 import pl.pb.tas.teaching_allocation_system.repositories.SemesterRepository;
+import pl.pb.tas.teaching_allocation_system.services.helpers.DatePeriods;
 
 /**
  * Academic calendar: academic years and their semesters.
@@ -50,11 +51,11 @@ public class AcademicYearService {
     @Transactional
     public AcademicYearResponse createAcademicYear(AcademicYearRequest request) {
         if (academicYearRepository.findByLabel(request.label()).isPresent()) {
-            throw conflict("An academic year with this label already exists.");
+            throw ApplicationException.conflict("An academic year with this label already exists.");
         }
         if (academicYearRepository.existsByStartDateLessThanEqualAndEndDateGreaterThanEqual(
                 request.endDate(), request.startDate())) {
-            throw conflict("The academic year overlaps an existing academic year.");
+            throw ApplicationException.conflict("The academic year overlaps an existing academic year.");
         }
         AcademicYear saved = academicYearRepository.save(
                 new AcademicYear(request.label(), request.startDate(), request.endDate()));
@@ -64,24 +65,21 @@ public class AcademicYearService {
     @Transactional
     public SemesterResponse addSemester(Long academicYearId, SemesterRequest request) {
         AcademicYear year = academicYearRepository.findById(academicYearId)
-                .orElseThrow(() -> new ApplicationException(ErrorCode.NOT_FOUND, "Academic year not found."));
+                .orElseThrow(() -> ApplicationException.notFound("academic year"));
 
         if (request.startDate().isBefore(year.getStartDate()) || request.endDate().isAfter(year.getEndDate())) {
             throw new ApplicationException(ErrorCode.VALIDATION_ERROR,
                     "The semester must lie within the academic year.");
         }
 
+        if (semesterRepository.existsByAcademicYearIdAndTerm(academicYearId, request.term())) {
+            throw ApplicationException.conflict("The academic year already has a semester of this term.");
+        }
+        // At most one other semester is left here (the other term), needed for the date checks below.
         List<Semester> existing = semesterRepository.findByAcademicYearIdOrderByStartDateAsc(academicYearId);
         for (Semester other : existing) {
-            if (other.getTerm() == request.term()) {
-                throw conflict("The academic year already has a semester of this term.");
-            }
-        }
-        for (Semester other : existing) {
-            boolean overlaps = !request.endDate().isBefore(other.getStartDate())
-                    && !request.startDate().isAfter(other.getEndDate());
-            if (overlaps) {
-                throw conflict("The semester overlaps another semester of the academic year.");
+            if (DatePeriods.overlap(request.startDate(), request.endDate(), other.getStartDate(), other.getEndDate())) {
+                throw ApplicationException.conflict("The semester overlaps another semester of the academic year.");
             }
         }
         for (Semester other : existing) {
@@ -90,7 +88,7 @@ public class AcademicYearService {
                     ? request.startDate().isAfter(other.getStartDate())
                     : request.startDate().isBefore(other.getStartDate());
             if (wrongOrder) {
-                throw conflict("The winter semester must precede the summer semester.");
+                throw ApplicationException.conflict("The winter semester must precede the summer semester.");
             }
         }
 
@@ -141,9 +139,5 @@ public class AcademicYearService {
     private static SemesterResponse toResponse(Semester semester) {
         return new SemesterResponse(semester.getId(), semester.getTerm(),
                 semester.getStartDate(), semester.getEndDate());
-    }
-
-    private static ApplicationException conflict(String message) {
-        return new ApplicationException(ErrorCode.CONFLICT, message);
     }
 }

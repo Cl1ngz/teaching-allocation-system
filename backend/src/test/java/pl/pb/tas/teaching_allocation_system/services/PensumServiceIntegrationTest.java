@@ -1,29 +1,22 @@
 package pl.pb.tas.teaching_allocation_system.services;
 
 import java.math.BigDecimal;
-import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.List;
 
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.PersistenceContext;
 
+import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Primary;
-import org.springframework.transaction.annotation.Transactional;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
+import pl.pb.tas.teaching_allocation_system.IntegrationTestBase;
 import pl.pb.tas.teaching_allocation_system.models.PensumRecalculationResult;
 import pl.pb.tas.teaching_allocation_system.models.PensumWarning;
 import pl.pb.tas.teaching_allocation_system.models.TeacherPensumResponse;
@@ -53,34 +46,17 @@ import pl.pb.tas.teaching_allocation_system.repositories.TeacherRepository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
+import static pl.pb.tas.teaching_allocation_system.TestHelper.flushAndClear;
+import static pl.pb.tas.teaching_allocation_system.TestHelper.statistics;
 
 /**
  * Pensum calculation against real PostgreSQL: rules from migration V10, the
  * findOverlapping query, the generated effective_hours column and the single
- * snapshot row per teacher and year. Uses its own academic year 2040/2041 and
- * relative assertions, so the dev sample data (when the dev profile is on) does
- * not change the result. Requires Docker; without it the class is skipped.
+ * snapshot row per teacher and year. Requires Docker. Each test is rolled back.
  */
-@SpringBootTest
-@Testcontainers(disabledWithoutDocker = true)
-@Transactional
-class PensumServiceIntegrationTest {
+class PensumServiceIntegrationTest extends IntegrationTestBase {
 
 	private static final Instant NOW = Instant.parse("2026-12-07T17:00:00Z");
-
-	@Container
-	@ServiceConnection
-	static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:15-alpine");
-
-	@TestConfiguration
-	static class FixedClockConfig {
-
-		@Bean
-		@Primary
-		Clock fixedClock() {
-			return Clock.fixed(NOW, ZoneOffset.UTC);
-		}
-	}
 
 	@Autowired private PensumService pensumService;
 	@Autowired private TeacherRepository teacherRepository;
@@ -92,6 +68,8 @@ class PensumServiceIntegrationTest {
 	@Autowired private DutyTypeRepository dutyTypeRepository;
 	@Autowired private TeacherDutyRepository dutyRepository;
 	@Autowired private TeacherPensumRepository pensumRepository;
+
+	@Autowired private EntityManagerFactory entityManagerFactory;
 
 	@PersistenceContext
 	private EntityManager entityManager;
@@ -106,6 +84,7 @@ class PensumServiceIntegrationTest {
 
 	@BeforeEach
 	void setUp() {
+		setNow(NOW);
 		AcademicDegree doctor = degreeRepository.findByCode("DR").orElseThrow();
 		assistant = positionRepository.findByCode("ASYSTENT").orElseThrow();
 		adjunct = positionRepository.findByCode("ADIUNKT").orElseThrow();
@@ -133,7 +112,7 @@ class PensumServiceIntegrationTest {
 				new DutyType("SF40-DEAN", "Prodziekan (test)", DutyCategory.ADMINISTRATIVE, new BigDecimal("30.00")));
 		dutyRepository.save(new TeacherDuty(fullTime, year, dean, new BigDecimal("30.00")));
 
-		flushAndClear();
+		flushAndClear(entityManager);
 	}
 
 	@Test
@@ -167,16 +146,16 @@ class PensumServiceIntegrationTest {
 	@DisplayName("Recalculating again overwrites the snapshot: still one row for the teacher and year")
 	void recalculationKeepsOneRow() {
 		pensumService.recalculateTeacher(fullTime.getId(), year.getId());
-		flushAndClear();
+		flushAndClear(entityManager);
 
 		// Reduction grows from 30 to 50 h before the second run.
 		DutyType dean = dutyTypeRepository.findByCode("SF40-DEAN").orElseThrow();
 		dutyRepository.save(new TeacherDuty(teacherRepository.getReferenceById(fullTime.getId()),
 				yearRepository.getReferenceById(year.getId()), dean, new BigDecimal("20.00")));
-		flushAndClear();
+		flushAndClear(entityManager);
 
 		TeacherPensumResponse second = pensumService.recalculateTeacher(fullTime.getId(), year.getId());
-		flushAndClear();
+		flushAndClear(entityManager);
 
 		long rows = pensumRepository.findAll().stream()
 				.filter(p -> p.getTeacher().getId().equals(fullTime.getId())
@@ -193,7 +172,7 @@ class PensumServiceIntegrationTest {
 	@DisplayName("Whole year: teacher without employment is skipped with a warning, the others are saved")
 	void recalculatesWholeYear() {
 		PensumRecalculationResult result = pensumService.recalculateYear(year.getId());
-		flushAndClear();
+		flushAndClear(entityManager);
 
 		assertThat(result.recalculatedCount()).isGreaterThanOrEqualTo(2);
 		assertThat(result.warnings())
@@ -205,26 +184,72 @@ class PensumServiceIntegrationTest {
 	}
 
 	@Test
+	@DisplayName("Whole year: the query count does not grow with the number of teachers; results match per teacher")
+	void yearRecalculationQueryCountDoesNotScale() {
+		Statistics statistics = statistics(entityManagerFactory);
+		statistics.clear();
+		pensumService.recalculateYear(year.getId());
+		long queriesBefore = statistics.getPrepareStatementCount();
+		flushAndClear(entityManager);
+
+		// Five more teachers, each with an employment and a duty reduction.
+		AcademicDegree doctor = degreeRepository.findByCode("DR").orElseThrow();
+		DutyType dean = dutyTypeRepository.findByCode("SF40-DEAN").orElseThrow();
+		List<Long> added = new ArrayList<>();
+		for (int i = 0; i < 5; i++) {
+			Teacher teacher = teacherRepository.save(new Teacher(doctor, "Nauczyciel" + i, "Pensum-Test",
+					"n" + i + ".sf61@test.example"));
+			employmentRepository.save(new Employment(teacher, unitRepository.getReferenceById(unit.getId()),
+					positionRepository.getReferenceById(adjunct.getId()), EmployeeGroup.RESEARCH_TEACHING,
+					EmploymentType.PRIMARY, new BigDecimal("0.50"), LocalDate.of(2040, 10, 1), null));
+			dutyRepository.save(new TeacherDuty(teacher, yearRepository.getReferenceById(year.getId()), dean,
+					new BigDecimal("10.00")));
+			added.add(teacher.getId());
+		}
+		flushAndClear(entityManager);
+
+		statistics.clear();
+		PensumRecalculationResult result = pensumService.recalculateYear(year.getId());
+		long queriesAfter = statistics.getPrepareStatementCount();
+		flushAndClear(entityManager);
+
+		// The snapshots are written by one JDBC statement outside these statistics; the reads are counted.
+		assertThat(queriesAfter).isEqualTo(queriesBefore);
+		assertThat(result.recalculatedCount()).isGreaterThanOrEqualTo(7);
+
+		// The bulk run gives the same totals as the per-teacher calculation, so no snapshot is stale;
+		// the earlier rows were overwritten, not duplicated.
+		for (Long teacherId : added) {
+			TeacherPensumResponse pensum = pensumService.getPensum(teacherId, year.getId());
+			assertThat(pensum.stale()).isFalse();
+			assertThat(pensum.baseHours()).isEqualByComparingTo("120.00");
+			assertThat(pensum.effectiveHours()).isEqualByComparingTo("110.00");
+			assertThat(pensum.calculatedAt()).isEqualTo(NOW);
+		}
+		assertThat(pensumService.getPensum(fullTime.getId(), year.getId()).stale()).isFalse();
+		assertThat(pensumService.getPensum(positionChange.getId(), year.getId()).stale()).isFalse();
+		assertThat(pensumRepository.findAll().stream()
+				.filter(p -> p.getTeacher().getId().equals(fullTime.getId())
+						&& p.getAcademicYear().getId().equals(year.getId()))
+				.count()).isEqualTo(1);
+	}
+
+	@Test
 	@DisplayName("GET shows the snapshot and becomes stale after the employment data changes")
 	void getShowsStaleSnapshot() {
 		pensumService.recalculateTeacher(fullTime.getId(), year.getId());
-		flushAndClear();
+		flushAndClear(entityManager);
 		assertThat(pensumService.getPensum(fullTime.getId(), year.getId()).stale()).isFalse();
 
 		Teacher teacher = teacherRepository.getReferenceById(fullTime.getId());
 		employmentRepository.save(new Employment(teacher, unitRepository.getReferenceById(unit.getId()),
 				positionRepository.getReferenceById(adjunct.getId()), EmployeeGroup.TEACHING,
 				EmploymentType.SECONDARY, new BigDecimal("0.50"), LocalDate.of(2040, 10, 1), null));
-		flushAndClear();
+		flushAndClear(entityManager);
 
 		TeacherPensumResponse response = pensumService.getPensum(fullTime.getId(), year.getId());
 		assertThat(response.stale()).isTrue();
 		assertThat(response.baseHours()).isEqualByComparingTo("240.00");
 		assertThat(response.employments()).hasSize(2);
-	}
-
-	private void flushAndClear() {
-		entityManager.flush();
-		entityManager.clear();
 	}
 }

@@ -58,7 +58,7 @@ class WorkloadControllerTest {
 	@Test
 	void teacherWorkloadErrors() throws Exception {
 		when(workloadService.getTeacherWorkload(99L, 1L))
-				.thenThrow(new ApplicationException(ErrorCode.NOT_FOUND, "Teacher 99 does not exist."));
+				.thenThrow(ApplicationException.notFound("teacher"));
 
 		mockMvc.perform(get("/api/v1/teachers/99/workload").param("academicYearId", "1"))
 				.andExpect(status().isNotFound())
@@ -108,7 +108,7 @@ class WorkloadControllerTest {
 		when(workloadService.getYearWorkloads(1L, null, null, null, 0, 500))
 				.thenThrow(ApplicationException.invalidField("size", "Range", "size must be between 1 and 100"));
 		when(workloadService.getYearWorkloads(99L, null, null, null, 0, null))
-				.thenThrow(new ApplicationException(ErrorCode.NOT_FOUND, "Academic year 99 does not exist."));
+				.thenThrow(ApplicationException.notFound("academic year"));
 
 		mockMvc.perform(get("/api/v1/academic-years/1/workloads").param("size", "500"))
 				.andExpect(status().isBadRequest())

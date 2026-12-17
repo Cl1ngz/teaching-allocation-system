@@ -6,21 +6,13 @@ import java.util.List;
 import java.util.Set;
 
 import org.hibernate.Hibernate;
-import org.hibernate.SessionFactory;
-import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
-import org.springframework.transaction.annotation.Transactional;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
@@ -41,21 +33,14 @@ import pl.pb.tas.teaching_allocation_system.models.enums.Term;
 import pl.pb.tas.teaching_allocation_system.models.enums.UnitType;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static pl.pb.tas.teaching_allocation_system.TestHelper.flushAndClear;
+import static pl.pb.tas.teaching_allocation_system.TestHelper.statistics;
 
 /**
  * Course list and class-hours queries on a real PostgreSQL started by
- * Testcontainers. The full application context runs the Flyway migrations and
- * Hibernate validates the entities against them. Requires Docker; without it
- * the class is skipped. Each test runs in a transaction that is rolled back.
+ * Testcontainers. Requires Docker. Each test runs in a transaction that is rolled back.
  */
-@SpringBootTest(properties = "spring.jpa.properties.hibernate.generate_statistics=true")
-@Testcontainers(disabledWithoutDocker = true)
-@Transactional
-class CourseRepositoryTest {
-
-    @Container
-    @ServiceConnection
-    static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:15-alpine");
+class CourseRepositoryTest extends RepositoryTestBase {
 
     @Autowired
     private CourseRepository courseRepository;
@@ -118,9 +103,8 @@ class CourseRepositoryTest {
         classHoursRepository.save(new CourseClassHours(algorithms,
                 classTypeRepository.findByCode("LAB").orElseThrow(), new BigDecimal("15.00")));
 
-        entityManager.flush();
-        entityManager.clear();
-        statistics().clear();
+        flushAndClear(entityManager);
+        statistics(entityManagerFactory).clear();
     }
 
     @Test
@@ -157,8 +141,7 @@ class CourseRepositoryTest {
                 unitA, "TEST-INF", "Informatyka", StudyLevel.BACHELOR));
         courseProgramRepository.save(new CourseProgram(algorithms, program, (short) 1, true));
         courseProgramRepository.save(new CourseProgram(electronics, program, (short) 3, false));
-        entityManager.flush();
-        entityManager.clear();
+        flushAndClear(entityManager);
 
         List<String> inProgram = courseRepository.findListItems(
                         null, program.getId(), null, null, PageRequest.of(0, 20))
@@ -221,7 +204,7 @@ class CourseRepositoryTest {
                 row -> assertThat(Hibernate.isInitialized(row.getClassType())).isTrue());
         assertThat(hours).extracting(row -> row.getClassType().getCode())
                 .containsExactlyInAnyOrder("LECTURE", "LAB");
-        assertThat(statistics().getPrepareStatementCount()).isEqualTo(1);
+        assertThat(statistics(entityManagerFactory).getPrepareStatementCount()).isEqualTo(1);
     }
 
     @Test
@@ -237,8 +220,7 @@ class CourseRepositoryTest {
         CourseOffering offering = courseOfferingRepository.save(new CourseOffering(algorithms, semester));
         classGroupRepository.save(new ClassGroup(offering, lecture, "C1", new BigDecimal("30.00")));
         classGroupRepository.save(new ClassGroup(offering, lab, "L1", new BigDecimal("15.00")));
-        entityManager.flush();
-        entityManager.clear();
+        flushAndClear(entityManager);
 
         assertThat(classGroupRepository.findUsedClassTypeIds(algorithms.getId(),
                 Set.of(lecture.getId(), lab.getId())))
@@ -270,9 +252,5 @@ class CourseRepositoryTest {
         course.setNameEn(nameEn);
         course.setActive(active);
         return course;
-    }
-
-    private Statistics statistics() {
-        return entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
     }
 }

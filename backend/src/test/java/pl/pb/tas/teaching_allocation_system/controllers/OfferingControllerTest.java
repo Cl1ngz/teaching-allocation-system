@@ -55,7 +55,7 @@ class OfferingControllerTest {
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("{\"courseId\": 7}"))
 				.andExpect(status().isCreated())
-				.andExpect(header().string("Location", "/api/v1/offerings/3"))
+				.andExpect(header().string("Location", "http://localhost/api/v1/offerings/3"))
 				.andExpect(jsonPath("$.id").value(3))
 				.andExpect(jsonPath("$.courseCode").value("INF-101"))
 				.andExpect(jsonPath("$.status").value("PLANNED"))
@@ -111,8 +111,8 @@ class OfferingControllerTest {
 	@Test
 	void rejectsJumpingOverAStatusStepAsConflict() throws Exception {
 		when(offeringService.updateStatus(eq(3L), any()))
-				.thenThrow(new ApplicationException(ErrorCode.CONFLICT,
-						"Offering 3 cannot move from PLANNED to CLOSED; the status changes one step at a time "
+				.thenThrow(ApplicationException.conflict(
+						"The offering cannot move from PLANNED to CLOSED; the status changes one step at a time "
 								+ "(PLANNED <-> OPEN <-> CLOSED)."));
 
 		mockMvc.perform(patch("/api/v1/offerings/3")
@@ -128,7 +128,7 @@ class OfferingControllerTest {
 				OfferingStatus.OPEN, 2, 1, new BigDecimal("30.00"), new BigDecimal("60.00"), 1L);
 		when(offeringService.getOffering(3L)).thenReturn(offering);
 		when(offeringService.getOffering(4L))
-				.thenThrow(new ApplicationException(ErrorCode.NOT_FOUND, "Offering 4 does not exist."));
+				.thenThrow(ApplicationException.notFound("offering"));
 
 		mockMvc.perform(get("/api/v1/offerings/3"))
 				.andExpect(status().isOk())
@@ -142,15 +142,14 @@ class OfferingControllerTest {
 	@Test
 	void rejectsSameStatusAsConflict() throws Exception {
 		when(offeringService.updateStatus(eq(3L), any()))
-				.thenThrow(new ApplicationException(ErrorCode.CONFLICT,
-						"Offering 3 is already PLANNED."));
+				.thenThrow(ApplicationException.alreadyInState("offering", "PLANNED"));
 
 		mockMvc.perform(patch("/api/v1/offerings/3")
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("{\"status\": \"PLANNED\"}"))
 				.andExpect(status().isConflict())
 				.andExpect(jsonPath("$.code").value("CONFLICT"))
-				.andExpect(jsonPath("$.detail").value("Offering 3 is already PLANNED."));
+				.andExpect(jsonPath("$.detail").value("Offering is already PLANNED."));
 	}
 
 	@Test
